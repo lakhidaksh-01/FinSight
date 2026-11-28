@@ -286,11 +286,11 @@ export const buildInsights = ({
           : change < -5
             ? "Spending is coming down"
             : "Spending is steady",
-      message: `This month's spending is ${Math.abs(change).toFixed(
+      message: `Spending is ${Math.abs(change).toFixed(
         1
-      )}% ${change >= 0 ? "higher" : "lower"} than last month, moving from ${previousTotal.toLocaleString(
-        "en-IN"
-      )} to ${currentTotal.toLocaleString("en-IN")}.`,
+      )}% ${change >= 0 ? "higher" : "lower"} than at the same point last month, moving from ${formatCurrency(
+        previousTotal
+      )} to ${formatCurrency(currentTotal)}.`,
       category: "spending",
       value: `${change >= 0 ? "+" : ""}${change.toFixed(1)}%`,
       actionLabel: "Open analytics",
@@ -307,11 +307,17 @@ export const buildInsights = ({
     insights.push({
       id: "category-concentration",
       type: "info",
-      title: `${getCategoryLabel(leading.category)} leads your spending`,
-      message: `${getCategoryLabel(leading.category)} accounts for ${leading.percentage}% of spending (${leading.count} transaction${leading.count === 1 ? "" : "s"}). Capping this one category has the biggest effect on your total.`,
+      title: leading.count === 1
+        ? `${getCategoryLabel(leading.category)} is your largest recorded category`
+        : `${getCategoryLabel(leading.category)} leads your spending`,
+      message: `${getCategoryLabel(leading.category)} accounts for ${leading.percentage}% of recorded spending (${leading.count} transaction${leading.count === 1 ? "" : "s"}). ${
+        leading.count === 1
+          ? "With only one transaction, this may not reflect a recurring pattern."
+          : "Capping this category can have a meaningful effect on your total."
+      }`,
       category: "category",
       value: getCategoryLabel(leading.category),
-      actionLabel: "Create a budget for it",
+      actionLabel: leading.count === 1 ? "Review expenses" : "Create a budget for it",
     });
   }
 

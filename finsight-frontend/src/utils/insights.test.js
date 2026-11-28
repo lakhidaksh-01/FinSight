@@ -6,6 +6,7 @@ import {
   buildInsights,
   detectExpenseAnomalies,
 } from "./insights.js";
+import { formatCurrency } from "./formatCurrency.js";
 
 test("budget risk is based on actual overages, not total category spend", () => {
   const result = assessFinancialRisk({
@@ -40,4 +41,27 @@ test("income insight describes category concentration rather than source count",
 
   assert.equal(insight.title, "Income concentrated in one category");
   assert.match(insight.message, /not how many employers or clients/);
+});
+
+test("single-transaction category insight does not claim a recurring spending pattern", () => {
+  const insight = buildInsights({
+    expenses: [{ category: "Shopping", amount: 600 }],
+    currentMonthExpenses: [{ category: "Shopping", amount: 600 }],
+  }).find((item) => item.id === "category-concentration");
+
+  assert.match(insight.title, /largest recorded category/);
+  assert.match(insight.message, /may not reflect a recurring pattern/);
+  assert.equal(insight.actionLabel, "Review expenses");
+});
+
+test("spending comparison identifies equivalent periods and shows currency", () => {
+  const insight = buildInsights({
+    analytics: { totalIncome: 1000, totalExpenses: 60 },
+    currentMonthExpenses: [],
+    previousMonthExpenses: [{ amount: 60 }],
+  }).find((item) => item.id === "spending-momentum");
+
+  assert.match(insight.message, /same point last month/);
+  assert.match(insight.message, new RegExp(formatCurrency(60).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  assert.match(insight.message, new RegExp(formatCurrency(0).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
 });

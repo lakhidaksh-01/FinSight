@@ -40,7 +40,7 @@ function BudgetSummary({ budgets = [] }) {
         <SummaryItem icon={WalletCards} label="Total Budget" value={formatCurrency(totalBudget)} description="Combined budget limits" iconClassName="bg-[var(--info-soft)] text-[var(--info)]" />
       </div>
       <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
-        <SummaryItem icon={TrendingDown} label="Total Spent" value={formatCurrency(totalSpent)} description="Across all budgets" iconClassName="bg-[var(--accent-soft)] text-[var(--accent)]" />
+        <SummaryItem icon={TrendingDown} label="Total Spent" value={formatCurrency(totalSpent)} description="Within each budget's month and category" iconClassName="bg-[var(--accent-soft)] text-[var(--accent)]" />
       </div>
       <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
         <SummaryItem icon={Target} label="Remaining" value={formatCurrency(remaining)} description="Available budget" iconClassName="bg-[var(--success-soft)] text-[var(--success)]" />

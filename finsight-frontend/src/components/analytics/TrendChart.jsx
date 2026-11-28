@@ -55,30 +55,30 @@ function TrendChart({ data = [], title = "Financial Trends", description = "Comp
               <Legend iconType="circle" wrapperStyle={{ paddingTop: "16px", fontSize: "12px" }} />
 
               <Line
-                type="monotone"
+                type="linear"
                 dataKey="income"
                 name="Income"
                 stroke="var(--chart-3)"
                 strokeWidth="3"
-                dot={false}
+                dot={{ r: 3, fill: "var(--chart-3)" }}
                 activeDot={{ r: 5, fill: "var(--chart-3)", stroke: "var(--surface)" }}
               />
               <Line
-                type="monotone"
+                type="linear"
                 dataKey="expenses"
                 name="Expenses"
                 stroke="var(--chart-1)"
                 strokeWidth="3"
-                dot={false}
+                dot={{ r: 3, fill: "var(--chart-1)" }}
                 activeDot={{ r: 5, fill: "var(--chart-1)", stroke: "var(--surface)" }}
               />
               <Line
-                type="monotone"
+                type="linear"
                 dataKey="savings"
                 name="Savings"
                 stroke="var(--chart-2)"
                 strokeWidth="3"
-                dot={false}
+                dot={{ r: 3, fill: "var(--chart-2)" }}
                 activeDot={{ r: 5, fill: "var(--chart-2)", stroke: "var(--surface)" }}
               />
             </LineChart>
