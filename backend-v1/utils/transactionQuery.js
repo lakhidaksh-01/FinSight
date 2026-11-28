@@ -1,4 +1,5 @@
 import { buildPaginatedResult } from "./pagination.js";
+import { getMonthRangeInTimeZone } from "./dateUtils.js";
 
 const SORTS = {
   newest: { date: -1, _id: -1 },
@@ -17,12 +18,25 @@ export const parseQueryDate = (value, { endOfDay = false } = {}) => {
     return new Date(value);
   }
 
-  return new Date(
-    Number(dateOnly[1]),
-    Number(dateOnly[2]) - 1,
-    Number(dateOnly[3]),
+  const year = Number(dateOnly[1]);
+  const month = Number(dateOnly[2]);
+  const day = Number(dateOnly[3]);
+  const date = new Date(Date.UTC(
+    year,
+    month - 1,
+    day,
     ...(endOfDay ? [23, 59, 59, 999] : [])
-  );
+  ));
+
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return new Date(Number.NaN);
+  }
+
+  return date;
 };
 
 export const buildTransactionFilter = (userId, query = {}, { includeNotes = false } = {}) => {
@@ -93,18 +107,26 @@ export const buildTransactionSummary = (facets = {}) => {
   };
 };
 
-export const getTransactionMonthRange = (reference = new Date()) => ({
-  start: new Date(reference.getFullYear(), reference.getMonth(), 1),
-  end: new Date(reference.getFullYear(), reference.getMonth() + 1, 1),
-});
+export const getTransactionMonthRange = (
+  reference = new Date(),
+  timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+) => {
+  const range = getMonthRangeInTimeZone(reference, timeZone);
+
+  return {
+    start: range.startDate,
+    end: range.endDate,
+  };
+};
 
 export const getPaginatedTransactions = async (
   Model,
   filter,
   pagination,
-  sort
+  sort,
+  timeZone
 ) => {
-  const { start, end } = getTransactionMonthRange();
+  const { start, end } = getTransactionMonthRange(new Date(), timeZone);
   const [facets] = await Model.aggregate([
     { $match: filter },
     {

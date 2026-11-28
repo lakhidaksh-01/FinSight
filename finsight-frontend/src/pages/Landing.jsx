@@ -98,7 +98,7 @@ function Landing() {
               <div>
                 <p className="text-xs text-[var(--text-muted)]">SAMPLE OVERVIEW</p>
                 <h2 className="mt-1 text-lg font-semibold tracking-tight text-[var(--text-primary)]">
-                  September, 2026
+                  Sample month
                 </h2>
               </div>
               <span className="rounded-lg border border-[var(--border-subtle)] px-2.5 py-1.5 text-xs text-[var(--text-secondary)]">Monthly</span>
@@ -133,7 +133,7 @@ function Landing() {
                 <span className="text-xs text-[var(--accent)]">Last 6 months</span>
               </div>
               <div className="mt-5 flex h-32 items-end gap-2 border-b border-l border-[var(--border-subtle)] px-2 sm:gap-3">
-                {[48, 65, 52, 79, 68, 92, 75, 100, 66, 84, 72, 94].map((height, index) => (
+                {[48, 65, 52, 79, 68, 92].map((height, index) => (
                   <div
                     key={index}
                     className="relative flex h-full flex-1 items-end gap-0.5"

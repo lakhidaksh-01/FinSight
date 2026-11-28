@@ -2,19 +2,8 @@
 import Button from "../common/Button";
 import Input from "../common/Input";
 import Select from "../common/Select";
+import { BUDGET_CATEGORY_OPTIONS } from "../../constants/categories";
 import { toInputDate } from "../../utils/formatDate";
-
-const CATEGORY_OPTIONS = [
-  { value: "Food", label: "Food & Dining" },
-  { value: "Transport", label: "Transport" },
-  { value: "Shopping", label: "Shopping" },
-  { value: "Bills", label: "Bills & Utilities" },
-  { value: "Entertainment", label: "Entertainment" },
-  { value: "Health", label: "Health & Medical" },
-  { value: "Education", label: "Education" },
-  { value: "Travel", label: "Travel" },
-  { value: "Other", label: "Other" },
-];
 
 const PERIOD_OPTIONS = [
   { value: "monthly", label: "Monthly" },
@@ -80,7 +69,7 @@ function BudgetForm({ initialData = null, onSubmit, onCancel, loading = false, s
       </div>
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-        <Select label="Category" name="category" value={formData.category} onChange={handleChange} options={CATEGORY_OPTIONS} placeholder="Select category" required error={errors.category} />
+        <Select label="Category" name="category" value={formData.category} onChange={handleChange} options={BUDGET_CATEGORY_OPTIONS} placeholder="Select category" required error={errors.category} />
         <Input label="Budget Amount" name="amount" type="number" value={formData.amount} onChange={handleChange} placeholder="0.00" min="0" step="0.01" required error={errors.amount} />
         <Select label="Budget Period" name="period" value={formData.period} onChange={handleChange} options={PERIOD_OPTIONS} required error={errors.period} />
         <Input label="Budget Month" name="startDate" type="date" value={formData.startDate} onChange={handleChange} required error={errors.startDate} />

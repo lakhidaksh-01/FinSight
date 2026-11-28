@@ -57,4 +57,39 @@ describe("Profile API", () => {
 
     expect(response.body.success).toBe(false);
   });
+
+  test("should prevent changing account currency after recording transactions", async () => {
+    const registration = await request(app)
+      .post("/api/auth/register")
+      .send({
+        email: `profile-currency-${Date.now()}@example.com`,
+        password: "Test@123456"
+      });
+    const transactionToken = registration.body.data.token;
+
+    await request(app)
+      .post("/api/expenses")
+      .set("Authorization", `Bearer ${transactionToken}`)
+      .send({
+        amount: 100,
+        category: "Food",
+        date: new Date().toISOString()
+      });
+    await request(app)
+      .post("/api/income")
+      .set("Authorization", `Bearer ${transactionToken}`)
+      .send({
+        amount: 1000,
+        category: "Salary",
+        date: new Date().toISOString()
+      });
+
+    const response = await request(app)
+      .put("/api/profile")
+      .set("Authorization", `Bearer ${transactionToken}`)
+      .send({ currency: "USD" });
+
+    expect(response.statusCode).toBe(409);
+    expect(response.body.message).toMatch(/saved amounts are not converted/);
+  });
 });

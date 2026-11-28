@@ -50,6 +50,9 @@ function PreferencesForm({ preferences = {}, onSubmit, loading = false }) {
         <Select label="Currency" name="currency" value={formData.currency} onChange={handleChange} options={CURRENCY_OPTIONS} />
         <Select label="Theme" name="theme" value={formData.theme} onChange={handleChange} options={THEME_OPTIONS} />
       </div>
+      <p className="text-xs leading-5 text-[var(--text-muted)]">
+        Currency is the denomination for your account. FinSight does not convert saved amounts, so it cannot be changed after creating financial records.
+      </p>
 
       <div className="mt-7 flex justify-end border-t border-[var(--border-subtle)] pt-6">
         <Button type="submit" loading={loading}>Save Preferences</Button>

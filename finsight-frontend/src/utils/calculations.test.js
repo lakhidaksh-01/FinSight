@@ -35,6 +35,20 @@ test("goal rollups cap progress per goal without hiding the actual saved total",
   }).score, 45);
 });
 
+test("financial health cannot be rated healthy without a positive savings surplus", () => {
+  const health = calculateFinancialHealth({
+    income: 1000,
+    expenses: 1000,
+    budgets: [{ amount: 1000, spent: 0 }],
+    goals: [{ targetAmount: 1000, currentAmount: 1000 }],
+    transactionCount: 40,
+  });
+
+  assert.equal(health.savingsRate, 0);
+  assert.equal(health.label, "At Risk");
+  assert.equal(health.score, 39);
+});
+
 test("month-to-date comparison uses equivalent elapsed periods", () => {
   const { current, previous } = getComparableMonthRanges(
     new Date(2026, 2, 31, 10, 30)

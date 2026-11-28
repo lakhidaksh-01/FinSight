@@ -21,6 +21,18 @@ FEATURES = [
 
 
 class PredictionEvaluationTests(unittest.TestCase):
+    def test_trend_uses_the_full_history_not_only_the_last_month_pair(self):
+        data = [
+            {
+                "date": f"2026-{month:02d}-01",
+                "amount": amount,
+                "category": "Expense",
+            }
+            for month, amount in enumerate([100, 200, 300, 290], start=1)
+        ]
+
+        self.assertEqual(run_prediction(data, horizon=1)["trend"], "up")
+
     def test_evaluation_reports_rolling_holdout_samples_and_fit_score(self):
         data = [
             {

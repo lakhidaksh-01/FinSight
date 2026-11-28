@@ -18,7 +18,13 @@
  *   pagination so the list and its KPIs share the same result set
  */
 
-import api, { buildQuery, toApiDate, toRangeParams, unwrap } from "./api";
+import api, {
+  buildQuery,
+  getBrowserTimeZone,
+  toApiDate,
+  toRangeParams,
+  unwrap,
+} from "./api";
 
 const RESOURCE = "/expenses";
 
@@ -91,6 +97,7 @@ export const expenseService = {
       sort: filters.sort,
       page: filters.page,
       limit: filters.limit,
+      timeZone: getBrowserTimeZone(),
     });
 
     const response = await api.get(RESOURCE, { params });

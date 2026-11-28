@@ -2,17 +2,8 @@
 import Button from "../common/Button";
 import Input from "../common/Input";
 import Select from "../common/Select";
+import { INCOME_CATEGORY_OPTIONS } from "../../constants/categories";
 import { toInputDate } from "../../utils/formatDate";
-
-const SOURCE_OPTIONS = [
-  { value: "Salary", label: "Salary" },
-  { value: "Freelance", label: "Freelance" },
-  { value: "Business", label: "Business" },
-  { value: "Investment", label: "Investment" },
-  { value: "Bonus", label: "Bonus" },
-  { value: "Gift", label: "Gift" },
-  { value: "Other", label: "Other" },
-];
 
 const INITIAL_FORM = {
   source: "",
@@ -66,7 +57,7 @@ function IncomeForm({ initialData = null, onSubmit, onCancel, loading = false, s
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-        <Select label="Income Source" name="source" value={formData.source} onChange={handleChange} options={SOURCE_OPTIONS} placeholder="Select source" required error={errors.source} />
+        <Select label="Income Source" name="source" value={formData.source} onChange={handleChange} options={INCOME_CATEGORY_OPTIONS} placeholder="Select source" required error={errors.source} />
         <Input label="Amount" name="amount" type="number" value={formData.amount} onChange={handleChange} placeholder="0.00" min="0" step="0.01" required error={errors.amount} />
         <Input label="Date" name="date" type="date" value={formData.date} onChange={handleChange} required error={errors.date} />
         <Input label="Description" name="description" value={formData.description} onChange={handleChange} placeholder="e.g. Monthly salary" helperText="Optional" />

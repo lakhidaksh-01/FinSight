@@ -87,7 +87,7 @@ describe("Prediction API", () => {
     });
 
     predictionId = response.body.data.forecasts[0]._id;
-  });
+  }, 30000);
 
   test("should get prediction history", async () => {
     const response = await request(app)

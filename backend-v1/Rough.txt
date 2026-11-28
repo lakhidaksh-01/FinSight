@@ -443,10 +443,6 @@ FRONTEND PAGES THESE APIs SUPPORT
    → Currency
    → Preferences
 
-IMPORTANT:
-riskService.js exists in the backend but currently has no public API endpoint.
-No frontend should call riskService directly.
-
 Current backend test status:
 8 test suites passed
 32 tests passed

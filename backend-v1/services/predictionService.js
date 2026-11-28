@@ -6,6 +6,10 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { getPagination, buildPaginatedResult } from "../utils/pagination.js";
+import {
+  getDatePartsInTimeZone,
+  getZonedDateTime,
+} from "../utils/dateUtils.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 let activePythonRuns = 0;
@@ -52,8 +56,14 @@ const withPythonCapacity = (action) => {
   });
 };
 
-const buildMonthlyExpenseData = (expenses, months, now = new Date()) => {
+const buildMonthlyExpenseData = (
+  expenses,
+  months,
+  now = new Date(),
+  timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+) => {
   const totals = new Map();
+  const current = getDatePartsInTimeZone(now, timeZone);
 
   expenses.forEach((expense) => {
     const date = new Date(expense.date);
@@ -61,15 +71,16 @@ const buildMonthlyExpenseData = (expenses, months, now = new Date()) => {
       return;
     }
 
-    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    const parts = getDatePartsInTimeZone(date, timeZone);
+    const key = `${parts.year}-${String(parts.month).padStart(2, "0")}`;
     totals.set(key, (totals.get(key) || 0) + Number(expense.amount || 0));
   });
 
   const data = [];
 
   for (let offset = months - 1; offset >= 0; offset -= 1) {
-    const date = new Date(now.getFullYear(), now.getMonth() - offset, 1);
-    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    const date = new Date(Date.UTC(current.year, current.month - 1 - offset, 1));
+    const key = `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
 
     data.push({
       date: `${key}-01`,
@@ -237,17 +248,27 @@ export const createPrediction = async (
 
 export const generatePredictions = async (
   userId,
-  { historyMonths = 6, horizon = 3 } = {}
+  {
+    historyMonths = 6,
+    horizon = 3,
+    timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone,
+  } = {}
 ) => {
   const normalizedHistoryMonths = Math.max(3, Math.min(12, Number(historyMonths) || 6));
   const normalizedHorizon = Math.max(1, Math.min(12, Number(horizon) || 3));
   const now = new Date();
-  const startDate = new Date(
-    now.getFullYear(),
-    now.getMonth() - (normalizedHistoryMonths - 1),
-    1
+  const current = getDatePartsInTimeZone(now, timeZone);
+  const firstHistoryMonth = new Date(
+    Date.UTC(current.year, current.month - normalizedHistoryMonths, 1)
   );
-  startDate.setHours(0, 0, 0, 0);
+  const startDate = getZonedDateTime(
+    {
+      year: firstHistoryMonth.getUTCFullYear(),
+      month: firstHistoryMonth.getUTCMonth() + 1,
+      day: 1,
+    },
+    timeZone
+  );
 
   const expenses = await Expense.find({
     user: userId,
@@ -257,7 +278,8 @@ export const generatePredictions = async (
   const monthlyData = buildMonthlyExpenseData(
     expenses,
     normalizedHistoryMonths,
-    now
+    now,
+    timeZone
   );
   const populatedMonths = monthlyData.filter((item) => item.amount > 0).length;
 
@@ -275,10 +297,13 @@ export const generatePredictions = async (
   const created = [];
 
   for (let index = 0; index < forecastValues.length; index += 1) {
-    const periodDate = new Date(now.getFullYear(), now.getMonth() + index + 1, 1);
+    const periodDate = new Date(
+      Date.UTC(current.year, current.month - 1 + index + 1, 15, 12)
+    );
     const period = new Intl.DateTimeFormat("en-GB", {
       month: "short",
-      year: "2-digit"
+      year: "2-digit",
+      timeZone: "UTC",
     }).format(periodDate);
 
     created.push(await createPrediction(userId, {

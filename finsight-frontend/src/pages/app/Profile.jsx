@@ -43,7 +43,7 @@ export default function Profile() {
       <PageHeader
         title="Profile & settings"
         eyebrow="Account"
-        description="Update your account details and choose how FinSight displays your money."
+        description="Update your account details and set the currency used for your financial records."
       />
       {error && <ErrorState message={error} onRetry={refresh} />}
       {notice && (

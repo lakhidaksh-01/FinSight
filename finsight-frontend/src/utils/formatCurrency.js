@@ -7,8 +7,8 @@
  * the preference stored on the user profile, then to INR.
  */
 
-import { CURRENCIES, DEFAULT_CURRENCY } from "../constants/app";
-import { getPreferences } from "./storage";
+import { CURRENCIES, DEFAULT_CURRENCY } from "../constants/app.js";
+import { getPreferences } from "./storage.js";
 
 const CURRENCY_MAP = CURRENCIES.reduce((map, item) => {
   map[item.value] = item;
@@ -47,14 +47,10 @@ export const formatCurrency = (
   currency,
   { compact = false, showSign = false, maxFractions = 2 } = {}
 ) => {
-  const amount = Number(value);
-
-  if (!Number.isFinite(amount)) {
-    return "\u20B90";
-  }
-
   const resolvedCurrency =
     currency && CURRENCY_MAP[currency] ? currency : getActiveCurrency();
+  const parsedAmount = Number(value);
+  const amount = Number.isFinite(parsedAmount) ? parsedAmount : 0;
 
   const isNegative = amount < 0;
   const absolute = Math.abs(amount);

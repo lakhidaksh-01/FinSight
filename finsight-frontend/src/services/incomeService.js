@@ -16,7 +16,13 @@
  *   DELETE /api/income/:id
  */
 
-import api, { buildQuery, toApiDate, toRangeParams, unwrap } from "./api";
+import api, {
+  buildQuery,
+  getBrowserTimeZone,
+  toApiDate,
+  toRangeParams,
+  unwrap,
+} from "./api";
 
 const RESOURCE = "/income";
 
@@ -82,6 +88,7 @@ export const incomeService = {
       sort: filters.sort,
       page: filters.page,
       limit: filters.limit,
+      timeZone: getBrowserTimeZone(),
     });
 
     const response = await api.get(RESOURCE, { params });

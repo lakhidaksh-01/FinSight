@@ -600,14 +600,9 @@ export const calculateFinancialHealth = ({
     );
   }
 
-  // Recorded financial activity (max 10); transaction volume is not cadence.
-  if (transactionCount >= 40) score += 10;
-  else if (transactionCount >= 15) score += 8;
-  else if (transactionCount >= 5) score += 5;
-  else if (transactionCount > 0) score += 3;
-
+  const noSurplus = incomeTotal > 0 && savings <= 0;
   const safeScore = Math.min(
-    100,
+    noSurplus ? 39 : 100,
     Math.max(0, Math.round(score))
   );
 

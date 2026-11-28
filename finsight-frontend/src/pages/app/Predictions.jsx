@@ -81,7 +81,7 @@ export default function Predictions() {
           label="Next month estimate"
           value={forecast.length ? formatCurrency(forecast[0].amount) : "—"}
           detail={forecast[0]?.label || "Forecast unavailable"}
-          icon={TrendingDown}
+          icon={Activity}
           tone="warning"
         />
         <MetricCard

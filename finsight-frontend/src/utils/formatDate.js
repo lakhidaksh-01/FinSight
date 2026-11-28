@@ -24,7 +24,7 @@ export const parseDate = (value) => {
   }
 
   if (typeof value === "string") {
-    const dateOnly = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    const dateOnly = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
 
     if (dateOnly) {
       const [, year, month, day] = dateOnly;
@@ -34,7 +34,14 @@ export const parseDate = (value) => {
         Number(day)
       );
 
-      return Number.isNaN(local.getTime()) ? null : local;
+      return (
+        Number.isNaN(local.getTime()) ||
+        local.getFullYear() !== Number(year) ||
+        local.getMonth() !== Number(month) - 1 ||
+        local.getDate() !== Number(day)
+      )
+        ? null
+        : local;
     }
   }
 

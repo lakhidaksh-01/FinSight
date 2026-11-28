@@ -11,11 +11,13 @@ import { createIncomeValidator, updateIncomeValidator } from "../validators/inco
 import { validate, validateObjectIdParam } from "../middleware/validateMiddleware.js";
 import { query } from "express-validator";
 import { getTransactionSorts } from "../utils/transactionQuery.js";
+import { isValidTimeZone } from "../utils/dateUtils.js";
 
 const incomeQueryValidator = [
   query("category").optional().trim().isLength({ max: 100 }),
   query("startDate").optional().isISO8601().withMessage("startDate must be valid"),
   query("endDate").optional().isISO8601().withMessage("endDate must be valid"),
+  query("timeZone").optional().isLength({ max: 100 }).bail().custom(isValidTimeZone).withMessage("timeZone must be a valid IANA timezone"),
   query("search").optional().trim().isLength({ max: 100 }).withMessage("search is too long"),
   query("page").optional().isInt({ min: 1 }).withMessage("page must be positive"),
   query("limit").optional().isInt({ min: 1, max: 100 }).withMessage("limit must be between 1 and 100"),

@@ -8,10 +8,12 @@ import { protect } from "../middleware/authMiddleware.js";
 import { body } from "express-validator";
 import { validate } from "../middleware/validateMiddleware.js";
 import { query } from "express-validator";
+import { isValidTimeZone } from "../utils/dateUtils.js";
 
 const generatePredictionValidator = [
   body("historyMonths").optional().isIn([3, 6, 12]).withMessage("historyMonths must be 3, 6, or 12"),
-  body("horizon").optional().isInt({ min: 1, max: 12 }).withMessage("horizon must be between 1 and 12")
+  body("horizon").optional().isInt({ min: 1, max: 12 }).withMessage("horizon must be between 1 and 12"),
+  body("timeZone").optional().isLength({ max: 100 }).bail().custom(isValidTimeZone).withMessage("timeZone must be a valid IANA timezone")
 ];
 
 const predictionHistoryValidator = [

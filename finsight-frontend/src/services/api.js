@@ -242,6 +242,9 @@ export const toRangeParams = ({
   return params;
 };
 
+export const getBrowserTimeZone = () =>
+  Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+
 /*
  * Turns a date-only form value into the ISO string the API's isISO8601
  * validator expects, anchored to midnight in the browser timezone.

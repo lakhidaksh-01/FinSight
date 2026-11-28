@@ -121,12 +121,21 @@ def run_prediction(data, horizon=3):
     )
 
     trend = "stable"
-    if len(engineered_data) >= 3:
-        mean_amount = float(engineered_data["amount"].mean())
-        slope_values = engineered_data["amount"].tail(3).tolist()
-        if len(slope_values) >= 2:
-            slope = slope_values[-1] - slope_values[-2]
-            trend = "up" if slope > mean_amount * 0.05 else "down" if slope < -mean_amount * 0.05 else "stable"
+    amounts = prepared_data["amount"].astype(float).tolist()
+    if len(amounts) >= 3:
+        mean_amount = sum(amounts) / len(amounts)
+        mean_index = (len(amounts) - 1) / 2
+        numerator = sum(
+            (index - mean_index) * (amount - mean_amount)
+            for index, amount in enumerate(amounts)
+        )
+        denominator = sum(
+            (index - mean_index) ** 2
+            for index in range(len(amounts))
+        )
+        slope = numerator / denominator if denominator else 0
+        threshold = mean_amount * 0.05
+        trend = "up" if slope > threshold else "down" if slope < -threshold else "stable"
 
     evaluation, fit_score = evaluate_forecast(prepared_data, features)
 

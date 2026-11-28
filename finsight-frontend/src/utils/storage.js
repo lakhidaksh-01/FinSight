@@ -8,7 +8,7 @@
  * so a disabled/full storage never crashes the application.
  */
 
-import { STORAGE_KEYS, DEFAULT_CURRENCY } from "../constants/app";
+import { STORAGE_KEYS, DEFAULT_CURRENCY } from "../constants/app.js";
 
 const isBrowser = () =>
   typeof window !== "undefined" && typeof window.localStorage !== "undefined";

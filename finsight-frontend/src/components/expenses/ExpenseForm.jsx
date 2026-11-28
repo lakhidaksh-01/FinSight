@@ -2,19 +2,8 @@
 import Button from "../common/Button";
 import Input from "../common/Input";
 import Select from "../common/Select";
+import { EXPENSE_CATEGORY_OPTIONS } from "../../constants/categories";
 import { toInputDate } from "../../utils/formatDate";
-
-const CATEGORY_OPTIONS = [
-  { value: "Food", label: "Food & Dining" },
-  { value: "Transport", label: "Transport" },
-  { value: "Shopping", label: "Shopping" },
-  { value: "Bills", label: "Bills & Utilities" },
-  { value: "Entertainment", label: "Entertainment" },
-  { value: "Health", label: "Health & Medical" },
-  { value: "Education", label: "Education" },
-  { value: "Travel", label: "Travel" },
-  { value: "Other", label: "Other" },
-];
 
 const INITIAL_FORM = {
   description: "",
@@ -73,7 +62,7 @@ function ExpenseForm({ initialData = null, onSubmit, onCancel, loading = false, 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <Input label="Expense Description" name="description" value={formData.description} onChange={handleChange} placeholder="e.g. Grocery shopping" required error={errors.description} />
         <Input label="Amount" name="amount" type="number" value={formData.amount} onChange={handleChange} placeholder="0.00" min="0" step="0.01" required error={errors.amount} />
-        <Select label="Category" name="category" value={formData.category} onChange={handleChange} options={CATEGORY_OPTIONS} placeholder="Select category" required error={errors.category} />
+        <Select label="Category" name="category" value={formData.category} onChange={handleChange} options={EXPENSE_CATEGORY_OPTIONS} placeholder="Select category" required error={errors.category} />
         <Input label="Date" name="date" type="date" value={formData.date} onChange={handleChange} required error={errors.date} />
       </div>
 

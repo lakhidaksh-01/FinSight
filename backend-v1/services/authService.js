@@ -6,6 +6,10 @@ import crypto from "crypto";
 import ApiError from "../utils/apiError.js";
 import PasswordReset from "../models/PasswordReset.js";
 import { sendPasswordResetOtp } from "../utils/emailService.js";
+import Expense from "../models/Expense.js";
+import Income from "../models/Income.js";
+import Budget from "../models/Budget.js";
+import Goal from "../models/Goal.js";
 
 // Create JWT token
 const generateToken = (id) => {
@@ -142,6 +146,30 @@ export const updateProfile = async (
       updates[field] = data[field];
     }
   });
+
+  if (updates.currency !== undefined) {
+    const currentUser = await User.findById(userId).select("currency");
+
+    if (!currentUser) {
+      throw new ApiError(404, "User not found");
+    }
+
+    if (updates.currency !== currentUser.currency) {
+      const [hasExpenses, hasIncome, hasBudgets, hasGoals] = await Promise.all([
+        Expense.exists({ user: userId }),
+        Income.exists({ user: userId }),
+        Budget.exists({ user: userId }),
+        Goal.exists({ user: userId }),
+      ]);
+
+      if (hasExpenses || hasIncome || hasBudgets || hasGoals) {
+        throw new ApiError(
+          409,
+          "Account currency cannot be changed after creating financial records because saved amounts are not converted."
+        );
+      }
+    }
+  }
 
   const user = await User.findByIdAndUpdate(
     userId,

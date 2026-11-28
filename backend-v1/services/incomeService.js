@@ -35,7 +35,13 @@ export const getIncome = async (userId, query) => {
   const sort = getTransactionSort(query.sort);
 
   if (paginated) {
-    return getPaginatedTransactions(Income, filter, pagination, sort);
+    return getPaginatedTransactions(
+      Income,
+      filter,
+      pagination,
+      sort,
+      query.timeZone
+    );
   }
 
   return Income.find(filter).sort(sort);

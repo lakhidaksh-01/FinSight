@@ -15,7 +15,7 @@
  * translated into null here instead of surfacing an error to the page.
  */
 
-import api, { ApiError, buildQuery, unwrap } from "./api";
+import api, { ApiError, buildQuery, getBrowserTimeZone, unwrap } from "./api";
 
 const RESOURCE = "/predictions";
 
@@ -40,6 +40,7 @@ export const predictionService = {
     const response = await api.post(RESOURCE, {
       historyMonths,
       horizon,
+      timeZone: getBrowserTimeZone(),
     });
 
     const data = unwrap(response) || {};

@@ -19,6 +19,7 @@ import {
   savingsRateOf,
   sumAmount,
 } from "./calculations.js";
+import { formatCurrency } from "./formatCurrency.js";
 import { daysUntil, parseDate } from "./formatDate.js";
 
 const HIGH_EXPENSE_MULTIPLIER = 2.5;
@@ -54,30 +55,39 @@ export const detectExpenseAnomalies = (expenses = [], incomes = []) => {
       return;
     }
 
-    const mean = average(siblings.map((expense) => expense.amount));
+    const outliers = siblings
+      .map((expense, index) => {
+        const baseline = average(
+          siblings
+            .filter((_, siblingIndex) => siblingIndex !== index)
+            .map((sibling) => sibling.amount)
+        );
+        const multiple = baseline > 0
+          ? Number(expense.amount) / baseline
+          : 0;
 
-    const outlier = siblings
-      .filter((expense) => expense.amount >= mean * HIGH_EXPENSE_MULTIPLIER)
-      .sort((a, b) => b.amount - a.amount)[0];
+        return { expense, baseline, multiple };
+      })
+      .filter((candidate) => candidate.multiple >= HIGH_EXPENSE_MULTIPLIER)
+      .sort((a, b) => b.multiple - a.multiple);
+    const outlier = outliers[0];
 
     if (!outlier) {
       return;
     }
 
-    const multiple = (outlier.amount / mean).toFixed(1);
-
     anomalies.push({
-      id: `expense-${outlier.id || outlier._id || outlier.date}`,
-      severity: outlier.amount >= mean * 4 ? "high" : "medium",
+      id: `expense-${outlier.expense.id || outlier.expense._id || outlier.expense.date}`,
+      severity: outlier.multiple >= 4 ? "high" : "medium",
       title:
-        outlier.description ||
+        outlier.expense.description ||
         `Unusual ${getCategoryLabel(group.category)} expense`,
-      message: `This payment is ${multiple}x your typical ${getCategoryLabel(
+      message: `This payment is ${outlier.multiple.toFixed(1)}x your typical ${getCategoryLabel(
         group.category
-      )} transaction of ${Math.round(mean).toLocaleString("en-IN")}.`,
-      amount: Number(outlier.amount),
+      )} transaction of ${Math.round(outlier.baseline).toLocaleString("en-IN")}.`,
+      amount: Number(outlier.expense.amount),
       category: getCategoryLabel(group.category),
-      date: outlier.date,
+      date: outlier.expense.date,
     });
   });
 
@@ -332,13 +342,13 @@ export const buildInsights = ({
     insights.push({
       id: "income-dependency",
       type: "warning",
-      title: "Single income source",
-      message: `All recorded income comes from ${getCategoryLabel(
+      title: "Income concentrated in one category",
+      message: `All recorded income is categorized as ${getCategoryLabel(
         incomeGroups[0].category
-      )}. A second stream reduces how much one disruption affects you.`,
+      )}. This describes category concentration, not how many employers or clients you have.`,
       category: "income",
       value: getCategoryLabel(incomeGroups[0].category),
-      actionLabel: "Track another source",
+      actionLabel: "Review income categories",
     });
   }
 
@@ -531,8 +541,8 @@ export const buildPredictionInsight = (prediction) => {
     id: `prediction-${prediction.id || prediction._id || prediction.createdAt}`,
     type: "ai",
     title: "Forecast for next month",
-    message: `Based on your recorded history, spending of ${amount.toLocaleString(
-      "en-IN"
+    message: `Based on your recorded history, spending of ${formatCurrency(
+      amount
     )} is expected for ${prediction.period || "the coming month"}.`,
     category: "prediction",
     value: amount,
