@@ -9,6 +9,10 @@ export interface EnvConfig {
   mongodbUri: string;
   vaultEncryptionKey: string;
   tokenSigningSecret: string;
+  llmProvider: string;
+  llmModel: string;
+  llmApiKey: string;
+  llmBaseUrl?: string;
 }
 
 function parseAllowedOrigins(raw: string | undefined): string[] {
@@ -32,4 +36,8 @@ export const env: EnvConfig = {
   mongodbUri: process.env.MONGODB_URI ?? "",
   vaultEncryptionKey: process.env.VAULT_ENCRYPTION_KEY ?? "",
   tokenSigningSecret: process.env.TOKEN_SIGNING_SECRET ?? "",
+  llmProvider: process.env.LLM_PROVIDER ?? "openai",
+  llmModel: process.env.LLM_MODEL ?? "gpt-4o",
+  llmApiKey: process.env.LLM_API_KEY ?? "",
+  llmBaseUrl: process.env.LLM_BASE_URL,
 };

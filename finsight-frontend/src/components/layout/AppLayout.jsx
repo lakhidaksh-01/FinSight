@@ -3,6 +3,7 @@ import { Outlet } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 import MobileSidebar from "./MobileSidebar";
+import ChatWidget from "../chat/ChatWidget";
 import { motion } from "motion/react";
 
 /*
@@ -45,6 +46,8 @@ function AppLayout() {
             <Outlet />
           </div>
         </motion.main>
+
+        <ChatWidget />
       </div>
     </div>
   );

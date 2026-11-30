@@ -1,6 +1,6 @@
 # FinSight MCP + Chatbot — Progress
 
-**Current Phase:** Phase 3 Complete (Chat session start/refresh/end)  
+**Current Phase:** Phase 6 Complete (Config, docs, final review)  
 **Last Updated:** 2026-11-28
 
 ---
@@ -103,8 +103,118 @@
 
 ---
 
-## Pending (Next Phases)
+## What Was Built (Phase 4)
 
-- **Phase 4:** `POST /chat/message` endpoint + pluggable LLM adapter layer (`openai`, `anthropic`, `gemini`) with tool-calling loop and streaming.
-- **Phase 5:** Frontend floating chat widget + session lifecycle hooks on login/logout.
-- **Phase 6:** Complete `.env.example` files (`mcp-server/` and `frontend/`), updated `README.md`, and final end-to-end review.
+1. **Chat Message Endpoint (`mcp-server/src/chat/chatRouter.ts`, `mcp-server/src/app.ts`)**
+   - `POST /chat/message`: requires a valid chat token (`requireChatAuth`), rate-limited to 10 messages/minute, validates input with Zod, runs the LLM tool-calling loop over the shared read-only tool registry, and returns `{ success: true, data: { message: { role: "assistant", content } } }`. Mounted in `app.ts`.
+
+2. **Chat Service + Tool-Calling Loop (`mcp-server/src/chat/chatService.ts`)**
+   - `processMessage` injects the FinSight system prompt (if missing), runs up to 5 tool calls per message, executes each tool from the shared registry via `executeTool` (decrypts the FinSight JWT from the vault per session), appends tool results as `tool` messages, and returns the final assistant reply (or a max-tool-calls message).
+
+3. **Pluggable LLM Adapter Layer (`mcp-server/src/chat/llm/`)**
+   - `types.ts`: common `Message`, `ToolCall`, `ChatCompletionResponse`, `StreamResponse`, and `LlmAdapter` interface (`chat` + `streamChat`); `Message` gained an optional `tool_calls` field.
+   - `adapterFactory.ts`: selects the adapter by `env.llmProvider` — `openai`, `anthropic`, `gemini`; unknown providers throw.
+   - `openaiAdapter.ts`, `anthropicAdapter.ts`, `geminiAdapter.ts`: provider implementations with tool calling; `openai`/`anthropic`/`gemini` all expose streaming (`streamChat`), with the endpoint returning the full reply when streaming is not used.
+   - Fixed `max_tokens` (required by the Anthropic SDK) and OpenAI `tool_call` type narrowing so the code type-checks.
+
+4. **Utils (`mcp-server/src/utils/asyncHandler.ts`)**
+   - `asyncHandler` wrapper forwarding rejected promises to Express's error-handling middleware. The LLM adapter is resolved lazily so the module imports without LLM credentials configured.
+
+5. **Verification**
+   - `npm run typecheck` (`tsc --noEmit`) passed with 0 errors.
+   - `npm run build` (`tsc`) compiled cleanly to `mcp-server/dist/`.
+   - Compiled `createApp()` smoke-tested successfully.
+
+---
+
+### Files Added / Modified (Phase 4)
+
+- **Modified:**
+  - `mcp-server/src/app.ts` (mounted `createChatRouter()`)
+  - `mcp-server/src/chat/chatRouter.ts` (reads `req.chatSessionId`, Zod input validation, `{ success, data }` response shape)
+  - `mcp-server/src/chat/chatService.ts` (`zodToJsonSchema(z.object(t.inputSchema))`, assistant `tool_calls`, lazy adapter)
+  - `mcp-server/src/chat/llm/types.ts` (added `tool_calls?: ToolCall[]` to `Message`)
+  - `mcp-server/src/chat/llm/anthropicAdapter.ts` (added `max_tokens: 4096`)
+  - `mcp-server/src/chat/llm/openaiAdapter.ts` (narrowed `tool_call` union)
+- **Added:**
+  - `mcp-server/src/utils/asyncHandler.ts`
+- **Untouched:** `backend-v1/` and `frontend/` were not modified.
+
+## What Was Built (Phase 5)
+
+1. **MCP Chat API Client (`finsight-frontend/src/services/chatService.js`)**
+   - Axios client for the MCP server chat endpoints (`POST /chat/session/start`, `/chat/session/refresh`, `/chat/session/end`, `/chat/message`).
+   - Base URL from `VITE_MCP_BASE_URL` (following the existing `VITE_API_BASE_URL` convention), defaulting to `http://localhost:4000` in development.
+   - Attaches the in-memory chat token as `Authorization: Bearer <chatToken>` to every request.
+
+2. **Chat Session Hook (`finsight-frontend/src/hooks/useChat.js`)**
+   - `start()` on sign in: calls `/chat/session/start` with the FinSight JWT read from storage; the returned chat token lives **only in React state, never in localStorage**.
+   - Auto-refresh: calls `/chat/session/refresh` every ~4 minutes while logged in so the 5-minute chat token never silently dies.
+   - `endSession()` on logout or `finsight:unauthorized` (token expiry): calls `/chat/session/end`, clears the token and messages, shows a friendly expiry message via sonner.
+   - `sendMessage(content)`: posts to `/chat/message`, optimistically echoes the user message, renders the assistant reply; handles loading and error states.
+   - Fails loudly when used outside `<AuthProvider>`.
+
+3. **Floating Chat Widget (`finsight-frontend/src/components/chat/ChatWidget.jsx`)**
+   - Floating action button (bottom-right) on every logged-in page, mounted inside `AppLayout`; hidden until a chat session is active.
+   - Opens a themed chat panel (message bubbles, input field, send button, loading spinner) matching the existing Tailwind/CSS-variable styling and component conventions (`Button`, `Input`, `sonner` toasts).
+   - Shows inline errors and a friendly message when the chat session ends/expires.
+
+4. **Layout Integration (`finsight-frontend/src/components/layout/AppLayout.jsx`)**
+   - Mounted `<ChatWidget />` so the widget appears on all authenticated pages (`/app/*`).
+
+5. **Verification**
+   - `npm run build` (`vite build`) in `finsight-frontend/` compiled cleanly to `dist/`.
+
+---
+
+### Files Added / Modified (Phase 5)
+
+- **Modified:**
+  - `finsight-frontend/src/components/layout/AppLayout.jsx` (mounted `ChatWidget`)
+- **Added:**
+  - `finsight-frontend/src/services/chatService.js`
+  - `finsight-frontend/src/hooks/useChat.js`
+  - `finsight-frontend/src/components/chat/ChatWidget.jsx`
+- **Untouched:** `backend-v1/` was not modified.
+
+## What Was Built (Phase 6)
+
+1. **`mcp-server/.env.example`** — Complete template with all variables and comments:
+   `PORT`, `MCP_PUBLIC_URL`, `NODE_ENV`, `FINSIGHT_API_URL`, `ALLOWED_ORIGINS`,
+   `MONGODB_URI`, `VAULT_ENCRYPTION_KEY`, `TOKEN_SIGNING_SECRET`,
+   `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY`, `LLM_BASE_URL`. Includes secret
+   generation commands (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`).
+
+2. **`finsight-frontend/.env.example`** — Frontend env template following the
+   existing `VITE_` convention: `VITE_API_BASE_URL` and `VITE_MCP_BASE_URL`.
+
+3. **`mcp-server/README.md`** — Full rewrite covering: architecture, endpoints,
+   the 14 read-only tools, setup/build/run/typecheck, connecting external AI
+   tools (ChatGPT/Claude/Cursor/Zed) via MCP OAuth 2.1 over Streamable HTTP,
+   LLM provider configuration, Render deployment, security considerations,
+   project structure, and local development checklist.
+
+4. **`finsight-frontend/README.md`** — Added chat widget section, MCP server
+   startup in "Run locally", `.env.local` copy step, and an environment
+   variables table (`VITE_API_BASE_URL`, `VITE_MCP_BASE_URL`).
+
+5. **Verification**
+   - `npm run typecheck` (`tsc --noEmit`) in `mcp-server/` passed with 0 errors.
+   - `npm run build` (`tsc`) in `mcp-server/` compiled cleanly to `dist/`.
+   - `npm run build` (`vite build`) in `finsight-frontend/` compiled cleanly to
+     `dist/`.
+- **Untouched:** `backend-v1/` was not modified.
+
+---
+
+## Project Complete
+
+All six phases are done:
+
+1. Restructure into Express + shared tool registry + MongoDB vault ✅
+2. OAuth for external AI tools + `/mcp` transport ✅
+3. Chat session start/refresh/end ✅
+4. Chat message endpoint + LLM adapters ✅
+5. Frontend chat widget ✅
+6. Env examples, README, final review ✅
+

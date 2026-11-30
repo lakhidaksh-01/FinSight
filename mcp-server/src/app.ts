@@ -6,6 +6,7 @@ import { isMongoConnected } from "./db/mongo.js";
 import { createOAuthRouter } from "./oauth/oauthRouter.js";
 import { createMcpRouter } from "./mcp/mcpRouter.js";
 import { createChatSessionRouter } from "./chat/chatSessionRouter.js";
+import { createChatRouter } from "./chat/chatRouter.js";
 
 export function createApp() {
   const app = express();
@@ -69,6 +70,9 @@ export function createApp() {
 
   // FinSight in-app chatbot session endpoints (/chat/session/*)
   app.use(createChatSessionRouter());
+
+  // FinSight in-app chatbot message endpoint (/chat/message)
+  app.use("/chat", createChatRouter());
 
   // 404 handler
   app.use((_req: Request, res: Response) => {

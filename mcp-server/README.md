@@ -1,39 +1,73 @@
-# FinSight MCP Server
+# FinSight MCP + Chatbot Server
 
-A **Model Context Protocol (MCP)** server that exposes the FinSight backend as a set of read-only AI-assistant tools. Any MCP-compatible host (Claude Desktop, Cursor, Zed, your own agent, etc.) can call these tools to query a user's financial data without being able to modify it.
+A production-ready **Express (Node.js, TypeScript)** service that does two things:
 
-> **Scope:** Read-only. This server never calls a `POST`, `PUT`, or `DELETE` endpoint — it is safe to give to any AI assistant.
+1. **MCP OAuth server** — lets external AI tools (ChatGPT, Claude, Cursor, etc.) connect to FinSight via standard MCP OAuth 2.1 and call the 14 read-only FinSight tools.
+2. **In-app chatbot backend** — hosts FinSight's own chat widget, using any LLM provider (`openai` / `anthropic` / `gemini`) selected by env config.
 
----
+When finished, you only need to fill in `.env` values and run it. It is deployable on **Render**.
 
-## Tools exposed
-
-| Tool | Backend endpoint | What it returns |
-|------|-----------------|-----------------|
-| `get_profile` | `GET /api/profile` | User's name, email, currency, preferences |
-| `list_expenses` | `GET /api/expenses` | Paginated expense list + summary stats |
-| `get_expense` | `GET /api/expenses/:id` | Single expense by ObjectId |
-| `list_income` | `GET /api/income` | Paginated income list + summary stats |
-| `get_income` | `GET /api/income/:id` | Single income record |
-| `list_budgets` | `GET /api/budgets` | Paginated budget list |
-| `get_budget` | `GET /api/budgets/:id` | Single budget record |
-| `list_goals` | `GET /api/goals` | Paginated savings goals |
-| `get_goal` | `GET /api/goals/:id` | Single goal |
-| `get_analytics_dashboard` | `GET /api/analytics/dashboard` | totalIncome, totalExpenses, savings, savingsRate |
-| `get_analytics_spending` | `GET /api/analytics/spending` | Expenses by category |
-| `get_analytics_savings` | `GET /api/analytics/savings` | Savings summary |
-| `list_predictions` | `GET /api/predictions` | Stored ML forecast records |
-| `get_latest_prediction` | `GET /api/predictions/latest` | Most recent ML spending forecast |
+> **Hard rules:** `backend-v1/` is never modified — only its existing read-only HTTP APIs are used. The FinSight JWT is never sent to external AI tools, the LLM, or the browser by the MCP server.
 
 ---
 
-## Prerequisites
+## Architecture
 
-- **Node.js ≥ 18** (uses native `fetch`)
-- A running **FinSight `backend-v1`** instance
-- A valid **JWT** for the user whose data you want to expose (obtain via `POST /api/auth/login`)
+```
+External AI tool  ── OAuth 2.1 ──▶  /mcp (Streamable HTTP)  ──▶  backend-v1 (read-only GET)
+FinSight frontend ── chat token ──▶ /chat/*                ──▶  LLM adapter → tools → backend-v1
+```
+
+Parts of the single Express app (`mcp-server/src/app.ts`):
+
+| Part | Responsibility |
+|------|----------------|
+| **Tool registry** | The 14 read-only FinSight tools, defined once with Zod schemas; shared by the MCP transport and the chatbot |
+| **Vault** | AES-256-GCM encrypted FinSight JWTs in MongoDB (separate DB via `MONGODB_URI`, not backend-v1's collections) |
+| **OAuth server** | Discovery, dynamic client registration, auth-code + PKCE, token issuance/rotation, revocation |
+| **Streamable HTTP `/mcp`** | MCP transport requiring a valid MCP access token |
+| **Chat session service** | `/chat/session/start | refresh | end` for FinSight's own chatbot |
+| **Chat service** | `POST /chat/message` with a pluggable LLM adapter layer and tool-calling loop (max 5 calls/message) |
+
+Every tool call: validate token → look up session → decrypt FinSight JWT from vault → call `backend-v1` with `Authorization: Bearer <JWT>`. If `backend-v1` returns `401`, the vault session is deleted and the client must re-authenticate.
 
 ---
+
+## Endpoints
+
+| Endpoint | Method | Purpose |
+|----------|--------|---------|
+| `GET /` | GET | Service status ping |
+| `GET /health` | GET | Render health check (200 when MongoDB connected) |
+| `/.well-known/oauth-authorization-server` | GET | OAuth 2.1 discovery (RFC 8414) |
+| `/.well-known/oauth-protected-resource` | GET | OAuth protected resource metadata (RFC 9728) |
+| `/register` | POST | Dynamic client registration (RFC 7591) |
+| `/authorize` | GET/POST | Authorization-code login with PKCE (S256) |
+| `/token` | POST | Issues MCP access token (15 min) + rotating refresh token |
+| `/revoke` | POST | Revocation (RFC 7009) |
+| `/mcp` | GET/POST/DELETE | Streamable HTTP MCP transport (stateless) |
+| `/chat/session/start` | POST | Start a chat session with the FinSight JWT |
+| `/chat/session/refresh` | POST | Rotate/extend the chat token (~every 4 min) |
+| `/chat/session/end` | POST | End a chat session (on logout) |
+| `/chat/message` | POST | Send a message to the FinSight chatbot |
+
+---
+
+## The 14 read-only tools
+
+| Tool | Backend endpoint |
+|------|------------------|
+| `get_profile` | `GET /api/profile` |
+| `list_expenses` / `get_expense` | `GET /api/expenses` |
+| `list_income` / `get_income` | `GET /api/income` |
+| `list_budgets` / `get_budget` | `GET /api/budgets` |
+| `list_goals` / `get_goal` | `GET /api/goals` |
+| `get_analytics_dashboard` | `GET /api/analytics/dashboard` |
+| `get_analytics_spending` | `GET /api/analytics/spending` |
+| `get_analytics_savings` | `GET /api/analytics/savings` |
+| `list_predictions` / `get_latest_prediction` | `GET /api/predictions` |
+
+Only `GET` requests are issued — no `POST`/`PUT`/`DELETE` endpoints are exposed as tools.
 
 ## Setup
 
@@ -44,14 +78,7 @@ cd mcp-server
 npm install
 ```
 
-### 2. Build
-
-```bash
-npm run build
-# Output: dist/index.js
-```
-
-### 3. Configure environment
+### 2. Configure environment
 
 Copy the example env file and fill in your values:
 
@@ -59,75 +86,89 @@ Copy the example env file and fill in your values:
 cp .env.example .env
 ```
 
-Edit `.env`:
+Edit `.env`. Every value is documented in `.env.example`. The ones you **must** set before first run:
 
-```env
-# URL of your running FinSight backend-v1 instance
-FINSIGHT_API_URL=http://localhost:5000
+| Variable | What to put |
+|----------|-------------|
+| `MONGODB_URI` | MongoDB connection string for the vault (a separate DB from backend-v1) |
+| `VAULT_ENCRYPTION_KEY` | 32-byte key (64 hex chars or base64) for AES-256-GCM |
+| `TOKEN_SIGNING_SECRET` | Random secret for signing MCP/chat JWTs |
+| `LLM_API_KEY` | API key for your chosen LLM provider |
+| `MCP_PUBLIC_URL` | Public URL of this server (OAuth issuer) |
+| `ALLOWED_ORIGINS` | Comma-separated list including your frontend URL |
 
-# JWT obtained from POST /api/auth/login
-FINSIGHT_JWT=eyJhbGci...
-```
-
-> **Security note:** The JWT grants full read access to that user's financial data.  
-> Keep `.env` out of version control (it is already in `.gitignore`).
-
-### 4. Run (standalone test)
+Generate secrets with:
 
 ```bash
-FINSIGHT_API_URL=http://localhost:5000 FINSIGHT_JWT=<token> node dist/index.js
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-The server communicates over **stdio**, so it won't print anything to stdout on startup — it's waiting for MCP messages. Startup confirmation goes to stderr.
+### 3. Build
+
+```bash
+npm run build
+# Output: mcp-server/dist/
+```
+
+### 4. Run
+
+```bash
+npm start
+# Port comes from PORT env (default 4000)
+```
+
+### 5. Type-check
+
+```bash
+npm run typecheck
+```
 
 ---
 
-## Connecting to an MCP host
+## Connecting an external AI tool (MCP connector)
 
-### Claude Desktop
+The server implements MCP-spec OAuth 2.1 over Streamable HTTP at `POST /mcp`.
 
-Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) or  
-`%APPDATA%\Claude\claude_desktop_config.json` (Windows):
+### Discovery
+Clients fetch `/.well-known/oauth-authorization-server` and `/.well-known/oauth-protected-resource` from your `MCP_PUBLIC_URL`.
 
-```json
-{
-  "mcpServers": {
-    "finsight": {
-      "command": "node",
-      "args": ["C:/path/to/FinSight/mcp-server/dist/index.js"],
-      "env": {
-        "FINSIGHT_API_URL": "http://localhost:5000",
-        "FINSIGHT_JWT": "eyJhbGci..."
-      }
-    }
-  }
-}
+### ChatGPT / Claude connector
+Add a new MCP connector pointing at:
+
+```
+https://<your-MCP_PUBLIC_URL>/mcp
 ```
 
-Restart Claude Desktop. The FinSight tools will appear in the tool picker.
+The connector initiates the OAuth code flow with PKCE. On `/authorize` the user signs in with their FinSight email + password; the server verifies against `backend-v1`, stores the FinSight JWT encrypted in the vault, and issues an MCP access token. The FinSight JWT never leaves the server.
 
 ### Cursor / Zed / other MCP-compatible hosts
+Use the same `https://<MCP_PUBLIC_URL>/mcp` Streamable HTTP endpoint with the host's OAuth flow.
 
-Use the same `command` + `args` + `env` pattern — consult each host's MCP configuration docs.
+---
 
-### Antigravity (this IDE)
+## LLM provider configuration
 
-Add to your Antigravity MCP config (`~/.gemini/antigravity/mcp.json` or via the Plugins Manager):
+Set `LLM_PROVIDER` to one of `openai`, `anthropic`, or `gemini` in `.env`:
 
-```json
-{
-  "mcpServers": {
-    "finsight": {
-      "command": "node",
-      "args": ["C:/path/to/FinSight/mcp-server/dist/index.js"],
-      "env": {
-        "FINSIGHT_API_URL": "http://localhost:5000",
-        "FINSIGHT_JWT": "eyJhbGci..."
-      }
-    }
-  }
-}
-```
+- **openai** — `LLM_MODEL=gpt-4o`, `LLM_API_KEY=<key>`, optional `LLM_BASE_URL` for any OpenAI-compatible endpoint
+- **anthropic** — `LLM_MODEL=claude-3-sonnet-...`, `LLM_API_KEY=<key>`
+- **gemini** — `LLM_MODEL=gemini-1.5-pro`, `LLM_API_KEY=<key>`
+
+Adding a new provider requires only one new adapter file under `src/chat/llm/` implementing the `LlmAdapter` interface.
+
+---
+
+## Deploy on Render
+
+1. Create a new **Web Service** on Render, connect this repo, and set the root directory to `mcp-server/`.
+2. Build command: `npm install && npm run build`
+3. Start command: `npm start`
+4. Add all environment variables from `.env.example` in the Render dashboard.
+5. Render provides `PORT` automatically; the app reads it from env.
+6. Set `MCP_PUBLIC_URL` to your Render service URL (e.g. `https://finsight-mcp.onrender.com`).
+7. Set `ALLOWED_ORIGINS` to your deployed frontend URL.
+
+The `GET /health` endpoint is used by Render for health checks.
 
 ---
 
@@ -152,11 +193,21 @@ npm run typecheck
 ```
 mcp-server/
 ├── src/
-│   └── index.ts          # All tool definitions + server bootstrap
-├── dist/                 # Compiled JS (git-ignored)
-├── .env.example          # Template — copy to .env and fill in values
+│   ├── app.ts              # Express app: middleware + all routers
+│   ├── index.ts            # Entry point: MongoDB connect, listen, graceful shutdown
+│   ├── config/env.ts       # Env parsing (validated, typed)
+│   ├── backend/finsightClient.ts   # HTTP client to backend-v1 + 401 session cleanup
+│   ├── db/mongo.ts         # MongoDB connection
+│   ├── vault/              # AES-256-GCM encryption + VaultSession model + service
+│   ├── tools/registry.ts   # 14 read-only tools + executeTool
+│   ├── oauth/              # Discovery, registration, authorize, token, revoke
+│   ├── mcp/                # Streamable HTTP /mcp transport + auth middleware
+│   ├── chat/               # Chat session endpoints + auth middleware + message router
+│   │   └── llm/            # Pluggable adapter layer (openai, anthropic, gemini)
+│   └── utils/asyncHandler.ts
+├── .env.example            # Template — copy to .env and fill in values
 ├── .gitignore
-├── package.json
+├── package.json            # build / start / dev / typecheck scripts
 ├── tsconfig.json
 └── README.md
 ```
@@ -166,19 +217,22 @@ mcp-server/
 ## How it works
 
 ```
-MCP Host  ──stdio──▶  mcp-server/dist/index.js
+External AI tool  ── OAuth 2.1 ──▶  /mcp (Streamable HTTP)
+FinSight frontend ── chat token ──▶ /chat/message
                               │
-                       fetch() + Bearer JWT
+                        decrypt FinSight JWT from vault
                               │
                               ▼
-                    backend-v1  (Express / MongoDB)
+                    backend-v1  (GET /api/...)
+                              │
+                        read-only financial data
 ```
 
-1. The MCP host (Claude, Cursor, etc.) spawns `node dist/index.js` as a subprocess.
-2. The two processes exchange JSON-RPC messages over **stdin / stdout**.
-3. When a tool is invoked, the server makes an HTTP `GET` to `backend-v1`, forwarding the JWT as a `Bearer` token.
-4. The JSON response is returned to the host as text content.
-5. Errors from the backend surface as `isError: true` text content — the host can read and explain them.
+1. The external AI tool initiates OAuth 2.1 against `/.well-known/oauth-authorization-server`.
+2. The user signs in on `/authorize`; the server verifies the FinSight JWT against `backend-v1` `GET /api/profile`.
+3. The JWT is stored encrypted (AES-256-GCM) in the MongoDB vault, linked to an MCP access token.
+4. On every tool call, the server validates the MCP access token, decrypts the vault JWT, and calls `backend-v1` with `Authorization: Bearer <JWT>`.
+5. For FinSight's own chat widget, the frontend starts a chat session with its JWT, then sends messages to `/chat/message`, which runs the LLM tool-calling loop over the shared read-only tool registry.
 
 ---
 
@@ -186,8 +240,9 @@ MCP Host  ──stdio──▶  mcp-server/dist/index.js
 
 | Concern | Mitigation |
 |---------|-----------|
-| JWT exposure | Stored only in env vars; never logged to stdout |
-| Write access | Only `GET` requests are issued — no mutation endpoints are exposed |
-| CORS | Not applicable — server-to-server HTTP call |
-| Token scope | One JWT = one user's data; rotate regularly |
-| Rate limiting | Backend enforces 20 req / 15 min on auth; other endpoints are unthrottled |
+| FinSight JWT | Stored encrypted (AES-256-GCM) in MongoDB vault; never logged, never sent to the LLM or browser |
+| User passwords | Never stored; discarded immediately after `/api/auth/login` |
+| CORS | Restricted to `ALLOWED_ORIGINS` |
+| Tokens | MCP access tokens 15 min; refresh tokens rotating, hashed, revocable; chat tokens 5 min |
+| Vault cleanup | MongoDB TTL index on `expiresAt`; expired/invalid sessions deleted on 401 |
+| Write access | Only `GET` endpoints exposed as tools — no mutation |
