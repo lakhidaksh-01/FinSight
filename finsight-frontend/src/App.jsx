@@ -1,5 +1,6 @@
 import { Component } from "react";
 import { AlertCircle } from "lucide-react";
+import { MotionConfig } from "motion/react";
 import { BrowserRouter } from "react-router-dom";
 import { Toaster } from "sonner";
 import { AuthProvider } from "./context/AuthContext";
@@ -44,12 +45,24 @@ class AppErrorBoundary extends Component {
 }
 
 export default function App() {
-  return <AuthProvider>
-    <BrowserRouter>
-      <AppErrorBoundary>
-        <AppRoutes />
-      </AppErrorBoundary>
-      <Toaster position="top-right" theme="dark" richColors closeButton />
-    </BrowserRouter>
-  </AuthProvider>;
+  return (
+    <MotionConfig reducedMotion="user">
+      <AuthProvider>
+        <BrowserRouter>
+          <AppErrorBoundary>
+            <AppRoutes />
+          </AppErrorBoundary>
+          <Toaster
+            position="top-right"
+            richColors
+            closeButton
+            toastOptions={{
+              className:
+                "!rounded-2xl !border !border-[var(--border-subtle)] !bg-[var(--surface-elevated)] !text-[var(--text-primary)] !shadow-[var(--shadow-lg)]",
+            }}
+          />
+        </BrowserRouter>
+      </AuthProvider>
+    </MotionConfig>
+  );
 }

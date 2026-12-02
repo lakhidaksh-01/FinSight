@@ -1,11 +1,18 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { ArrowDownRight, ArrowUpRight, PiggyBank } from "lucide-react";
+import { motion } from "motion/react";
 import CategoryChart from "../../components/analytics/CategoryChart";
 import IncomeExpenseChart from "../../components/analytics/IncomeExpenseChart";
 import SavingsChart from "../../components/analytics/SavingsChart";
 import TrendChart from "../../components/analytics/TrendChart";
 import ErrorState from "../../components/common/ErrorState";
+import LoadingSkeleton from "../../components/common/LoadingSkeleton";
 import MetricCard from "../../components/common/MetricCard";
+import {
+  AnimatedNumber,
+  StaggerContainer,
+  StaggerItem,
+} from "../../components/common/MotionPrimitives";
 import PageHeader from "../../components/layout/PageHeader";
 import Breadcrumbs from "../../components/layout/Breadcrumbs";
 import { ANALYTICS_PERIODS } from "../../constants/app";
@@ -42,69 +49,117 @@ export default function Analytics() {
           <div
             role="group"
             aria-label="Analytics period"
-            className="flex items-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-1"
+            className="flex items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-1"
           >
-            {ANALYTICS_PERIODS.map((item) => (
-              <button
-                key={item.value}
-                type="button"
-                aria-pressed={period === String(item.value)}
-                onClick={() => selectPeriod(String(item.value))}
-                className={`rounded-xl px-3 py-2 text-xs font-medium transition-all duration-200 ${
-                  period === String(item.value)
-                    ? "bg-[var(--accent)] text-[var(--text-inverse)] shadow-[var(--shadow-sm)]"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--border-subtle)]"
-                }`}
-              >
-                {item.label.replace("Last ", "")}
-              </button>
-            ))}
+            {ANALYTICS_PERIODS.map((item) => {
+              const active = period === String(item.value);
+              return (
+                <button
+                  key={item.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => selectPeriod(String(item.value))}
+                  className={`relative rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors duration-200 ${
+                    active
+                      ? "text-[var(--text-on-accent)]"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="analytics-period-pill"
+                      transition={{ type: "spring", stiffness: 360, damping: 32 }}
+                      className="absolute inset-0 rounded-lg bg-[var(--accent)] shadow-[var(--shadow-xs)]"
+                    />
+                  )}
+                  <span className="relative z-10">
+                    {item.label.replace("Last ", "")}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         }
       />
       {error && <ErrorState message={error} onRetry={refresh} />}
-      {loading && (
-        <p className="text-sm text-[var(--text-muted)]">Calculating your financial trends…</p>
+      {loading && series.length === 0 ? (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <LoadingSkeleton className="h-32" count={4} />
+        </div>
+      ) : (
+        <StaggerContainer className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StaggerItem>
+            <MetricCard
+              label="Income"
+              value={
+                <AnimatedNumber
+                  value={summary.totalIncome}
+                  formatter={(v) => formatCurrency(v)}
+                />
+              }
+              detail={
+                comparison.incomeChange === null
+                  ? "No previous-month data"
+                  : `${comparison.incomeChange >= 0 ? "+" : ""}${comparison.incomeChange}% vs previous month`
+              }
+              icon={ArrowUpRight}
+              tone="success"
+            />
+          </StaggerItem>
+          <StaggerItem>
+            <MetricCard
+              label="Expenses"
+              value={
+                <AnimatedNumber
+                  value={summary.totalExpenses}
+                  formatter={(v) => formatCurrency(v)}
+                />
+              }
+              detail={
+                comparison.expenseChange === null
+                  ? "No previous-month data"
+                  : `${comparison.expenseChange >= 0 ? "+" : ""}${comparison.expenseChange}% vs previous month`
+              }
+              icon={ArrowDownRight}
+              tone="danger"
+            />
+          </StaggerItem>
+          <StaggerItem>
+            <MetricCard
+              label="Savings"
+              value={
+                <AnimatedNumber
+                  value={summary.savings}
+                  formatter={(v) => formatCurrency(v)}
+                />
+              }
+              detail={`${summary.savingsRate}% savings rate`}
+              icon={PiggyBank}
+              tone="info"
+            />
+          </StaggerItem>
+          <StaggerItem>
+            <MetricCard
+              label="Average monthly spending"
+              value={
+                <AnimatedNumber
+                  value={summary.averageMonthlyExpense}
+                  formatter={(v) => formatCurrency(v)}
+                />
+              }
+              detail={`Across ${months} months`}
+              icon={ArrowDownRight}
+              tone="primary"
+            />
+          </StaggerItem>
+        </StaggerContainer>
       )}
-
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard
-          label="Income"
-          value={formatCurrency(summary.totalIncome)}
-          detail={
-            comparison.incomeChange === null
-              ? "No previous-month data"
-              : `${comparison.incomeChange >= 0 ? "+" : ""}${comparison.incomeChange}% vs previous month`
-          }
-          icon={ArrowUpRight}
-          tone="success"
-        />
-        <MetricCard
-          label="Expenses"
-          value={formatCurrency(summary.totalExpenses)}
-          detail={
-            comparison.expenseChange === null
-              ? "No previous-month data"
-              : `${comparison.expenseChange >= 0 ? "+" : ""}${comparison.expenseChange}% vs previous month`
-          }
-          icon={ArrowDownRight}
-          tone="danger"
-        />
-        <MetricCard
-          label="Savings"
-          value={formatCurrency(summary.savings)}
-          detail={`${summary.savingsRate}% savings rate`}
-          icon={PiggyBank}
-          tone="info"
-        />
-        <MetricCard
-          label="Average monthly spending"
-          value={formatCurrency(summary.averageMonthlyExpense)}
-          detail={`Across ${months} months`}
-          icon={ArrowDownRight}
-          tone="primary"
-        />
-      </div>
+      {loading && series.length > 0 && (
+        <div className="flex items-center gap-2 text-xs font-medium text-[var(--text-muted)]">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--accent)]" />
+          <span>Calculating your financial trends…</span>
+        </div>
+      )}
 
       <TrendChart
         data={series}

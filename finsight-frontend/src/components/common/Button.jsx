@@ -1,9 +1,10 @@
-﻿import { Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { motion } from "motion/react";
 
 /*
  * Button
  * ------
- * Reusable FinSight button with premium variants.
+ * Reusable FinSight button with premium variants and tactile micro-interactions.
  *
  * Variants: primary, secondary, outline, ghost, danger
  * Sizes: small, medium, large
@@ -23,23 +24,23 @@ function Button({
   ...props
 }) {
   const base =
-    "inline-flex items-center justify-center gap-2 font-semibold transition-all duration-200 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-0 disabled:pointer-events-none disabled:opacity-60";
+    "inline-flex items-center justify-center gap-2 font-semibold transition-all duration-200 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-0 disabled:pointer-events-none disabled:opacity-55 select-none";
 
   const variants = {
     primary:
-      "bg-[var(--accent)] text-[var(--text-on-accent)] shadow-[var(--shadow-sm)] hover:bg-[var(--accent-strong)] focus-visible:ring-[var(--accent)]",
+      "bg-[var(--accent)] text-[var(--text-on-accent)] shadow-[var(--shadow-sm)] hover:bg-[var(--accent-strong)] hover:shadow-[var(--shadow-md)] focus-visible:ring-[var(--accent)]",
     secondary:
-      "bg-[var(--surface-raised)] text-[var(--text-secondary)] border border-[var(--border-subtle)] hover:bg-[var(--border-subtle)] hover:text-[var(--text-primary)] focus-visible:ring-[var(--accent)]",
+      "bg-[var(--surface-raised)] text-[var(--text-primary)] border border-[var(--border-subtle)] hover:bg-[var(--surface-elevated)] hover:border-[var(--border-strong)] focus-visible:ring-[var(--accent)]",
     outline:
-      "border border-[var(--border-subtle)] text-[var(--text-secondary)] bg-transparent hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)] focus-visible:ring-[var(--accent)]",
+      "border border-[var(--border-subtle)] text-[var(--text-secondary)] bg-[var(--surface)] hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] focus-visible:ring-[var(--accent)]",
     ghost:
       "text-[var(--text-muted)] bg-transparent hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)] focus-visible:ring-[var(--accent)]",
     danger:
-      "bg-[var(--danger)] text-[var(--text-on-danger)] shadow-[var(--shadow-sm)] hover:bg-[var(--danger-strong)] focus-visible:ring-[var(--danger)]",
+      "bg-[var(--danger)] text-[var(--text-on-danger)] shadow-[var(--shadow-sm)] hover:bg-[var(--danger-strong)] hover:shadow-[var(--shadow-md)] focus-visible:ring-[var(--danger)]",
   };
 
   const sizes = {
-    small: "h-9 px-3 text-xs",
+    small: "h-9 px-3.5 text-xs",
     medium: "h-10 px-4 text-sm",
     large: "h-11 px-5 text-sm",
   };
@@ -47,10 +48,13 @@ function Button({
   const isDisabled = disabled || loading;
 
   return (
-    <button
+    <motion.button
       type={type}
       disabled={isDisabled}
       onClick={onClick}
+      whileHover={isDisabled ? undefined : { y: -1 }}
+      whileTap={isDisabled ? undefined : { scale: 0.975 }}
+      transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
       {...props}
       className={`${base} ${variants[variant] || variants.primary} ${
         sizes[size] || sizes.medium
@@ -64,13 +68,15 @@ function Button({
       ) : (
         <>
           {Icon && iconPosition === "left" && (
-            <Icon size={17} strokeWidth={1.9} />
+            <Icon size={16} strokeWidth={2} />
           )}
           <span>{children}</span>
-          {Icon && iconPosition === "right" && <Icon size={17} strokeWidth={1.9} />}
+          {Icon && iconPosition === "right" && (
+            <Icon size={16} strokeWidth={2} />
+          )}
         </>
       )}
-    </button>
+    </motion.button>
   );
 }
 

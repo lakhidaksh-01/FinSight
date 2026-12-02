@@ -1,4 +1,4 @@
-﻿import {
+import {
   ResponsiveContainer,
   LineChart,
   Line,
@@ -9,9 +9,11 @@
   Legend,
 } from "recharts";
 import { Activity } from "lucide-react";
+import { useReducedMotion } from "motion/react";
 import { formatCurrency } from "../../utils/formatCurrency";
 
 function TrendChart({ data = [], title = "Financial Trends", description = "Compare your income, expenses and savings over time." }) {
+  const shouldReduceMotion = useReducedMotion();
   const getSeriesName = (name) => {
     if (name === "income" || name === "Income") return "Income";
     if (name === "expenses" || name === "Expenses") return "Expenses";
@@ -55,31 +57,37 @@ function TrendChart({ data = [], title = "Financial Trends", description = "Comp
               <Legend iconType="circle" wrapperStyle={{ paddingTop: "16px", fontSize: "12px" }} />
 
               <Line
-                type="linear"
+                type="monotone"
                 dataKey="income"
                 name="Income"
                 stroke="var(--chart-3)"
-                strokeWidth="3"
+                strokeWidth={2.5}
                 dot={{ r: 3, fill: "var(--chart-3)" }}
                 activeDot={{ r: 5, fill: "var(--chart-3)", stroke: "var(--surface)" }}
+                isAnimationActive={!shouldReduceMotion}
+                animationDuration={750}
               />
               <Line
-                type="linear"
+                type="monotone"
                 dataKey="expenses"
                 name="Expenses"
                 stroke="var(--chart-1)"
-                strokeWidth="3"
+                strokeWidth={2.5}
                 dot={{ r: 3, fill: "var(--chart-1)" }}
                 activeDot={{ r: 5, fill: "var(--chart-1)", stroke: "var(--surface)" }}
+                isAnimationActive={!shouldReduceMotion}
+                animationDuration={750}
               />
               <Line
-                type="linear"
+                type="monotone"
                 dataKey="savings"
                 name="Savings"
                 stroke="var(--chart-2)"
-                strokeWidth="3"
+                strokeWidth={2.5}
                 dot={{ r: 3, fill: "var(--chart-2)" }}
                 activeDot={{ r: 5, fill: "var(--chart-2)", stroke: "var(--surface)" }}
+                isAnimationActive={!shouldReduceMotion}
+                animationDuration={750}
               />
             </LineChart>
           </ResponsiveContainer>

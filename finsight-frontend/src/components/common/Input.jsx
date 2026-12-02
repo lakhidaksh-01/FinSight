@@ -1,4 +1,4 @@
-﻿import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 
 /*
@@ -35,18 +35,18 @@ function Input({
   const inputClasses = `
     w-full rounded-xl border
     bg-[var(--surface-raised)]
-    px-4 text-sm text-[var(--text-primary)]
+    px-3.5 text-sm text-[var(--text-primary)]
     outline-none placeholder:text-[var(--text-muted)]
     transition-all duration-200
     disabled:cursor-not-allowed disabled:opacity-50
     ${
       error
-        ? "border-[var(--danger)] focus:border-[var(--danger)] focus:ring-1 focus:ring-[var(--danger)]/20"
-        : "border-[var(--border-subtle)] focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)]/20"
+        ? "border-[var(--danger)] focus:border-[var(--danger)] focus:ring-2 focus:ring-[var(--danger)]/20"
+        : "border-[var(--border-subtle)] hover:border-[var(--border-strong)] focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:ring-2 focus:ring-[var(--accent)]/15"
     }
-    ${type === "password" ? "pr-12" : ""}
+    ${type === "password" ? "pr-11" : ""}
     ${icon ? "pl-10" : ""}
-    ${textarea ? "min-h-[110px] py-3.5 resize-y" : "h-11"}
+    ${textarea ? "min-h-[110px] py-3 resize-y" : "h-11"}
     ${className}
   `;
 
@@ -55,10 +55,10 @@ function Input({
       {label && (
         <label
           htmlFor={name}
-          className="mb-2 block text-sm font-medium text-[var(--text-secondary)]"
+          className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]"
         >
           {label}
-          {required && <span className="ml-1 text-[var(--text-muted)]">*</span>}
+          {required && <span className="ml-1 text-[var(--accent)]">*</span>}
         </label>
       )}
 
@@ -103,20 +103,22 @@ function Input({
             type="button"
             onClick={() => setShowPassword((current) => !current)}
             aria-label={showPassword ? "Hide password" : "Show password"}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+            className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]"
           >
             {showPassword ? (
-              <EyeOff size={18} strokeWidth={1.8} />
+              <EyeOff size={17} strokeWidth={1.8} />
             ) : (
-              <Eye size={18} strokeWidth={1.8} />
+              <Eye size={17} strokeWidth={1.8} />
             )}
           </button>
         )}
       </div>
 
-      {error && <p className="mt-2 text-xs font-medium text-[var(--danger)]">{error}</p>}
+      {error && (
+        <p className="mt-1.5 text-xs font-medium text-[var(--danger)]">{error}</p>
+      )}
       {!error && helperText && (
-        <p className="mt-2 text-xs text-[var(--text-muted)]">{helperText}</p>
+        <p className="mt-1.5 text-xs text-[var(--text-muted)]">{helperText}</p>
       )}
     </div>
   );

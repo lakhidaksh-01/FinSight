@@ -1,12 +1,18 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { CheckCircle2, Plus, Target, TriangleAlert } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import Button from "../../components/common/Button";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import ErrorState from "../../components/common/ErrorState";
+import LoadingSkeleton from "../../components/common/LoadingSkeleton";
 import MetricCard from "../../components/common/MetricCard";
 import Modal from "../../components/common/Modal";
+import {
+  AnimatedNumber,
+  StaggerContainer,
+  StaggerItem,
+} from "../../components/common/MotionPrimitives";
 import GoalCard from "../../components/goals/GoalCard";
 import GoalForm from "../../components/goals/GoalForm";
 import PageHeader from "../../components/layout/PageHeader";
@@ -69,67 +75,83 @@ export default function Goals() {
         eyebrow="Planning"
         description="Give your savings a target, a timeline and visible progress."
         action={
-          <Button
-            icon={Plus}
-            onClick={() => setEditing(false)}
-            className="bg-[var(--accent)] text-[var(--text-inverse)] hover:bg-[var(--accent-strong)]"
-          >
+          <Button icon={Plus} onClick={() => setEditing(false)}>
             Create goal
           </Button>
         }
       />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard
-          label="Total target"
-          value={formatCurrency(summary.totalTarget)}
-          detail={`${summary.count} goals`}
-          icon={Target}
-          tone="info"
-        />
-        <MetricCard
-          label="Saved so far"
-          value={formatCurrency(summary.totalSaved)}
-          detail={`${summary.progress}% of all targets`}
-          icon={CheckCircle2}
-          tone="success"
-        />
-        <MetricCard
-          label="Still needed"
-          value={formatCurrency(summary.totalRemaining)}
-          detail="Across active goals"
-          icon={Target}
-          tone="warning"
-        />
-        <MetricCard
-          label="Needs attention"
-          value={summary.atRisk.length}
-          detail="Overdue or approaching deadline"
-          icon={TriangleAlert}
-          tone={summary.atRisk.length ? "danger" : "success"}
-        />
-      </div>
+      <StaggerContainer className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StaggerItem>
+          <MetricCard
+            label="Total target"
+            value={
+              <AnimatedNumber
+                value={summary.totalTarget}
+                formatter={(v) => formatCurrency(v)}
+              />
+            }
+            detail={`${summary.count} goals`}
+            icon={Target}
+            tone="info"
+          />
+        </StaggerItem>
+        <StaggerItem>
+          <MetricCard
+            label="Saved so far"
+            value={
+              <AnimatedNumber
+                value={summary.totalSaved}
+                formatter={(v) => formatCurrency(v)}
+              />
+            }
+            detail={`${summary.progress}% of all targets`}
+            icon={CheckCircle2}
+            tone="success"
+          />
+        </StaggerItem>
+        <StaggerItem>
+          <MetricCard
+            label="Still needed"
+            value={
+              <AnimatedNumber
+                value={summary.totalRemaining}
+                formatter={(v) => formatCurrency(v)}
+              />
+            }
+            detail="Across active goals"
+            icon={Target}
+            tone="warning"
+          />
+        </StaggerItem>
+        <StaggerItem>
+          <MetricCard
+            label="Needs attention"
+            value={<AnimatedNumber value={summary.atRisk.length} />}
+            detail="Overdue or approaching deadline"
+            icon={TriangleAlert}
+            tone={summary.atRisk.length ? "danger" : "success"}
+          />
+        </StaggerItem>
+      </StaggerContainer>
 
       {error && <ErrorState message={error} onRetry={refresh} />}
       {!error && loading && (
-        <p className="py-8 text-center text-sm text-[var(--text-muted)]">
-          Loading goals…
-        </p>
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <LoadingSkeleton className="h-56" count={3} />
+        </div>
       )}
       {!error &&
         !loading &&
         goals.length === 0 && (
-          <div className="rounded-3xl border border-dashed border-[var(--border-subtle)] bg-[var(--surface-raised)]/50 px-8 py-16 text-center">
+          <div className="rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--surface-raised)]/50 px-8 py-16 text-center">
             <Target size={32} className="mx-auto text-[var(--text-muted)]" />
-            <h2 className="mt-4 text-sm font-semibold text-[var(--text-primary)]">
+            <h2 className="mt-4 font-display text-sm font-semibold text-[var(--text-primary)]">
               Nothing on your goal list yet
             </h2>
             <p className="mt-1 text-sm text-[var(--text-muted)]">
               Add a savings target and track progress over time.
             </p>
-            <Button
-              onClick={() => setEditing(false)}
-              className="mt-6 bg-[var(--accent)] text-[var(--text-inverse)] hover:bg-[var(--accent-strong)]"
-            >
+            <Button onClick={() => setEditing(false)} className="mt-6">
               Create goal
             </Button>
           </div>
@@ -137,17 +159,18 @@ export default function Goals() {
       {!error &&
         !loading &&
         goals.length > 0 && (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <StaggerContainer className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {goals.map((goal) => (
-              <GoalCard
-                key={goal.id || goal._id}
-                goal={goal}
-                onEdit={setEditing}
-                onDelete={setDeleting}
-                onSelect={setEditing}
-              />
+              <StaggerItem key={goal.id || goal._id}>
+                <GoalCard
+                  goal={goal}
+                  onEdit={setEditing}
+                  onDelete={setDeleting}
+                  onSelect={setEditing}
+                />
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerContainer>
         )}
 
       <Modal

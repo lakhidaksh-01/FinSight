@@ -1,106 +1,124 @@
-﻿:root {
---radius: 10px;
---radius-lg: 14px;
---radius-xl: 18px;
+:root {
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
---transition-fast: 120ms cubic-bezier(0.4, 0, 0.2, 1);
---transition: 220ms cubic-bezier(0.4, 0, 0.2, 1);
---transition-slow: 500ms cubic-bezier(0.4, 0, 0.2, 1);
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
 
---shadow-sm: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.03);
---shadow-md: 0 4px 12px rgb(15 23 42 / 0.06);
---shadow-lg: 0 12px 32px rgb(15 23 42 / 0.10);
---shadow-glow: 0 0 32px rgb(13 148 136 / 0.10);
+  --transition-fast: 140ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition: 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-slow: 460ms cubic-bezier(0.22, 1, 0.36, 1);
 
---canvas: #f7f9fa;
---surface: #ffffff;
---surface-raised: #f6f8f9;
---surface-elevated: #ffffff;
+  --shadow-xs: 0 1px 2px rgb(11 19 32 / 0.04);
+  --shadow-sm: 0 1px 3px rgb(11 19 32 / 0.05), 0 1px 2px rgb(11 19 32 / 0.03);
+  --shadow-md: 0 8px 24px -6px rgb(11 19 32 / 0.08), 0 2px 6px -1px rgb(11 19 32 / 0.04);
+  --shadow-lg: 0 20px 44px -12px rgb(11 19 32 / 0.14), 0 4px 12px -2px rgb(11 19 32 / 0.05);
+  --shadow-glow: 0 0 36px rgb(13 148 136 / 0.14);
 
---border-subtle: #e7ecef;
---border-strong: #d3dce1;
+  --canvas: #f5f7f9;
+  --surface: #ffffff;
+  --surface-raised: #f1f5f7;
+  --surface-elevated: #ffffff;
+  --surface-glass: rgb(255 255 255 / 0.78);
 
---text-primary: #0f172a;
---text-secondary: #475569;
---text-muted: #718096;
---text-inverse: #ffffff;
---text-on-accent: #ffffff;
---text-on-danger: #ffffff;
+  --border-subtle: rgb(15 23 42 / 0.08);
+  --border-strong: rgb(15 23 42 / 0.16);
 
---accent: #168f88;
---accent-strong: #11766f;
---accent-soft: rgba(22, 143, 136, 0.10);
---accent-glass: rgba(22, 143, 136, 0.05);
+  --text-primary: #0b1320;
+  --text-secondary: #3b4a5e;
+  --text-muted: #64748b;
+  --text-inverse: #ffffff;
+  --text-on-accent: #ffffff;
+  --text-on-danger: #ffffff;
 
---secondary: #2789a3;
---secondary-soft: rgba(39, 137, 163, 0.10);
+  --accent: #0d9488;
+  --accent-strong: #0f766e;
+  --accent-soft: rgb(13 148 136 / 0.10);
+  --accent-glass: rgb(13 148 136 / 0.06);
 
---success: #10b981;
---success-soft: rgba(16, 185, 129, 0.10);
+  --secondary: #0284c7;
+  --secondary-soft: rgb(2 132 199 / 0.10);
 
---warning: #f59e0b;
---warning-soft: rgba(245, 158, 11, 0.10);
+  --success: #10b981;
+  --success-soft: rgb(16 185 129 / 0.11);
 
---danger: #dc2626;
---danger-strong: #b91c1c;
---danger-soft: rgba(239, 68, 68, 0.10);
+  --warning: #f59e0b;
+  --warning-soft: rgb(245 158 11 / 0.12);
 
---info: #3282a0;
---info-soft: rgba(50, 130, 160, 0.10);
+  --danger: #dc2626;
+  --danger-strong: #b91c1c;
+  --danger-soft: rgb(220 38 38 / 0.10);
 
---chart-1: var(--accent);
---chart-2: var(--secondary);
---chart-3: var(--success);
---chart-4: var(--warning);
---chart-5: var(--danger);
---chart-6: var(--info);
+  --info: #0ea5e9;
+  --info-soft: rgb(14 165 233 / 0.10);
 
---gradient-primary: linear-gradient(135deg, var(--accent), var(--secondary));
---gradient-surface: linear-gradient(180deg, var(--surface), var(--surface-raised));
+  --chart-1: var(--accent);
+  --chart-2: var(--secondary);
+  --chart-3: var(--success);
+  --chart-4: var(--warning);
+  --chart-5: var(--danger);
+  --chart-6: #6366f1;
+
+  --gradient-primary: linear-gradient(135deg, #0d9488 0%, #0284c7 100%);
+  --gradient-hero: linear-gradient(135deg, #0c1720 0%, #0f2c33 55%, #0d4b46 100%);
+  --gradient-surface: linear-gradient(180deg, var(--surface), var(--surface-raised));
 }
 
 :root[data-theme="dark"] {
---shadow-sm: 0 1px 3px rgb(0 0 0 / 0.28);
---shadow-md: 0 5px 16px rgb(0 0 0 / 0.32);
---shadow-lg: 0 16px 40px rgb(0 0 0 / 0.42);
---shadow-glow: 0 0 32px rgb(45 212 191 / 0.08);
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.25);
+  --shadow-sm: 0 2px 6px rgb(0 0 0 / 0.28);
+  --shadow-md: 0 10px 28px -6px rgb(0 0 0 / 0.42);
+  --shadow-lg: 0 22px 48px -12px rgb(0 0 0 / 0.56);
+  --shadow-glow: 0 0 36px rgb(45 212 191 / 0.12);
 
---canvas: #101719;
---surface: #172124;
---surface-raised: #202d30;
---surface-elevated: #29383b;
+  --canvas: #090e11;
+  --surface: #10181c;
+  --surface-raised: #162127;
+  --surface-elevated: #1c2a31;
+  --surface-glass: rgb(16 24 28 / 0.78);
 
---border-subtle: rgba(226, 232, 255, 0.10);
---border-strong: rgba(226, 232, 255, 0.22);
+  --border-subtle: rgb(226 238 244 / 0.08);
+  --border-strong: rgb(226 238 244 / 0.18);
 
---text-primary: #f1f5f5;
---text-secondary: #c4d0d1;
---text-muted: #91a1a3;
---text-inverse: #ffffff;
---text-on-accent: #102323;
---text-on-danger: #0f172a;
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #8b9bb0;
+  --text-inverse: #090e11;
+  --text-on-accent: #071917;
+  --text-on-danger: #090e11;
 
---accent: #4fc4b7;
---accent-strong: #36aa9e;
---accent-soft: rgba(79, 196, 183, 0.14);
---accent-glass: rgba(79, 196, 183, 0.07);
+  --accent: #2dd4bf;
+  --accent-strong: #14b8a6;
+  --accent-soft: rgb(45 212 191 / 0.14);
+  --accent-glass: rgb(45 212 191 / 0.08);
 
---secondary: #61b4c6;
---secondary-soft: rgba(97, 180, 198, 0.14);
+  --secondary: #38bdf8;
+  --secondary-soft: rgb(56 189 248 / 0.14);
 
---success: #34d399;
---success-soft: rgba(52, 211, 153, 0.15);
+  --success: #34d399;
+  --success-soft: rgb(52 211 153 / 0.14);
 
---warning: #fbbf24;
---warning-soft: rgba(251, 191, 36, 0.15);
+  --warning: #fbbf24;
+  --warning-soft: rgb(251 191 36 / 0.15);
 
---danger: #f87171;
---danger-strong: #ef4444;
---danger-soft: rgba(248, 113, 113, 0.15);
+  --danger: #f87171;
+  --danger-strong: #ef4444;
+  --danger-soft: rgb(248 113 113 / 0.15);
 
---info: #69b8cb;
---info-soft: rgba(105, 184, 203, 0.14);
+  --info: #38bdf8;
+  --info-soft: rgb(56 189 248 / 0.14);
 
---gradient-primary: linear-gradient(135deg, var(--accent), var(--secondary));
---gradient-surface: linear-gradient(180deg, var(--surface), var(--surface-raised));
+  --chart-1: var(--accent);
+  --chart-2: var(--secondary);
+  --chart-3: var(--success);
+  --chart-4: var(--warning);
+  --chart-5: var(--danger);
+  --chart-6: #818cf8;
+
+  --gradient-primary: linear-gradient(135deg, #14b8a6 0%, #0284c7 100%);
+  --gradient-hero: linear-gradient(135deg, #0b1418 0%, #10282e 55%, #0e3d3a 100%);
+  --gradient-surface: linear-gradient(180deg, var(--surface), var(--surface-raised));
 }

@@ -1,11 +1,17 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { Activity, BrainCircuit, TrendingDown, TrendingUp } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 import PredictionChart from "../../components/predictions/PredictionChart";
 import PredictionHistory from "../../components/predictions/PredictionHistory";
 import Button from "../../components/common/Button";
 import ErrorState from "../../components/common/ErrorState";
 import MetricCard from "../../components/common/MetricCard";
+import {
+  AnimatedNumber,
+  StaggerContainer,
+  StaggerItem,
+} from "../../components/common/MotionPrimitives";
 import ModelInfo from "../../components/predictions/ModelInfo";
 import PageHeader from "../../components/layout/PageHeader";
 import Breadcrumbs from "../../components/layout/Breadcrumbs";
@@ -64,7 +70,6 @@ export default function Predictions() {
             onClick={save}
             loading={generating || loading}
             icon={BrainCircuit}
-            className="bg-[var(--accent)] text-[var(--text-inverse)] hover:bg-[var(--accent-strong)]"
           >
             Generate forecast
           </Button>
@@ -76,46 +81,77 @@ export default function Predictions() {
           This estimate is based on limited history. Add at least three months of expenses for a more reliable trend.
         </div>
       )}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard
-          label="Next month estimate"
-          value={forecast.length ? formatCurrency(forecast[0].amount) : "—"}
-          detail={forecast[0]?.label || "Forecast unavailable"}
-          icon={Activity}
-          tone="warning"
-        />
-        <MetricCard
-          label="Relative holdout score"
-          value={fitScore === null ? "Not evaluated" : `${Number(fitScore).toFixed(1)}%`}
-          detail={
-            fitScore === null
-              ? "Insufficient holdout history"
-              : "Normalized rolling holdout MAE"
-          }
-          icon={BrainCircuit}
-          tone="info"
-        />
-        <MetricCard
-          label="Trend direction"
-          value={
-            trend === "up"
-              ? "Rising"
-              : trend === "down"
-                ? "Falling"
-                : "Stable"
-          }
-          detail="Expense trajectory"
-          icon={trendIcon}
-          tone={trend === "up" ? "danger" : "success"}
-        />
-        <MetricCard
-          label="Latest saved estimate"
-          value={formatCurrency(latest?.predictedAmount || 0)}
-          detail={latest?.period || "No saved prediction yet"}
-          icon={Activity}
-          tone="success"
-        />
-      </div>
+      <StaggerContainer className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StaggerItem>
+          <MetricCard
+            label="Next month estimate"
+            value={
+              forecast.length ? (
+                <AnimatedNumber
+                  value={forecast[0].amount}
+                  formatter={(v) => formatCurrency(v)}
+                />
+              ) : (
+                "—"
+              )
+            }
+            detail={forecast[0]?.label || "Forecast unavailable"}
+            icon={Activity}
+            tone="warning"
+          />
+        </StaggerItem>
+        <StaggerItem>
+          <MetricCard
+            label="Relative holdout score"
+            value={
+              fitScore === null ? (
+                "Not evaluated"
+              ) : (
+                <AnimatedNumber
+                  value={Number(fitScore)}
+                  formatter={(v) => `${v.toFixed(1)}%`}
+                />
+              )
+            }
+            detail={
+              fitScore === null
+                ? "Insufficient holdout history"
+                : "Normalized rolling holdout MAE"
+            }
+            icon={BrainCircuit}
+            tone="info"
+          />
+        </StaggerItem>
+        <StaggerItem>
+          <MetricCard
+            label="Trend direction"
+            value={
+              trend === "up"
+                ? "Rising"
+                : trend === "down"
+                  ? "Falling"
+                  : "Stable"
+            }
+            detail="Expense trajectory"
+            icon={trendIcon}
+            tone={trend === "up" ? "danger" : "success"}
+          />
+        </StaggerItem>
+        <StaggerItem>
+          <MetricCard
+            label="Latest saved estimate"
+            value={
+              <AnimatedNumber
+                value={latest?.predictedAmount || 0}
+                formatter={(v) => formatCurrency(v)}
+              />
+            }
+            detail={latest?.period || "No saved prediction yet"}
+            icon={Activity}
+            tone="success"
+          />
+        </StaggerItem>
+      </StaggerContainer>
 
       <div className="flex flex-wrap items-end gap-4 rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface)] p-4 shadow-[var(--shadow-sm)] sm:p-5">
         <div className="grid gap-2 text-xs">
@@ -204,38 +240,48 @@ export default function Predictions() {
 
       <PredictionHistory predictions={history} onSelect={setSelected} />
 
-      {selected && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
-          onClick={() => setSelected(null)}
-        >
-          <section
-            className="w-full max-w-sm rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-6 shadow-[var(--shadow-lg)]"
-            onClick={(event) => event.stopPropagation()}
+      <AnimatePresence>
+        {selected && (
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm"
+            onClick={() => setSelected(null)}
           >
-            <h2 className="font-semibold tracking-tight text-[var(--text-primary)]">
-              {selected.period || "Saved prediction"}
-            </h2>
-            <p className="mt-2 text-3xl font-bold tracking-tight text-[var(--text-primary)] numeric">
-              {formatCurrency(selected.predictedAmount)}
-            </p>
-            <p className="mt-2 text-sm text-[var(--text-muted)]">
-              Relative holdout score: {selected.metadata?.fitScore == null
-                ? "Not evaluated"
-                : `${Number(selected.metadata.fitScore).toFixed(1)}%`}
-            </p>
-            <button
-              type="button"
-              onClick={() => setSelected(null)}
-              className="mt-5 rounded-xl border border-[var(--border-subtle)] px-4 py-2 text-sm text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-raised)]"
+            <motion.section
+              initial={{ opacity: 0, scale: 0.96, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ type: "spring", stiffness: 340, damping: 30 }}
+              className="w-full max-w-sm rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-6 shadow-[var(--shadow-lg)]"
+              onClick={(event) => event.stopPropagation()}
             >
-              Close
-            </button>
-          </section>
-        </div>
-      )}
+              <h2 className="font-display font-semibold tracking-tight text-[var(--text-primary)]">
+                {selected.period || "Saved prediction"}
+              </h2>
+              <p className="mt-2 font-display text-3xl font-bold tracking-tight text-[var(--text-primary)] tabular-nums">
+                {formatCurrency(selected.predictedAmount)}
+              </p>
+              <p className="mt-2 text-sm text-[var(--text-muted)]">
+                Relative holdout score: {selected.metadata?.fitScore == null
+                  ? "Not evaluated"
+                  : `${Number(selected.metadata.fitScore).toFixed(1)}%`}
+              </p>
+              <button
+                type="button"
+                onClick={() => setSelected(null)}
+                className="mt-5 rounded-xl border border-[var(--border-subtle)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-raised)]"
+              >
+                Close
+              </button>
+            </motion.section>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

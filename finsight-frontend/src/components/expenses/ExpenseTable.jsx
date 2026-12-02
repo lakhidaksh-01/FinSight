@@ -1,4 +1,4 @@
-﻿import { Pencil, Trash2, Receipt } from "lucide-react";
+import { Pencil, Trash2, Receipt } from "lucide-react";
 import Button from "../common/Button";
 import EmptyState from "../common/EmptyState";
 import { formatCurrency } from "../../utils/formatCurrency";
@@ -12,18 +12,17 @@ import { formatDate } from "../../utils/formatDate";
 function ExpenseTable({ expenses = [], onEdit, onDelete, loading = false }) {
   if (loading) {
     return (
-      <div className="overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface)] shadow-[var(--shadow-sm)]">
-        <div className="hidden md:block">
+      <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] shadow-[var(--shadow-sm)]">
+        <div className="divide-y divide-[var(--border-subtle)]">
           {Array.from({ length: 6 }).map((_, index) => (
-            <div key={index} className="flex animate-pulse items-center gap-6 border-b border-[var(--border-subtle)] px-6 py-5 last:border-b-0">
-              <div className="h-10 w-10 rounded-xl bg-[var(--surface-raised)]" />
+            <div key={index} className="flex items-center gap-4 px-5 py-4 sm:gap-6 sm:px-6">
+              <div className="animate-shimmer h-10 w-10 shrink-0 rounded-xl" />
               <div className="flex-1 space-y-2">
-                <div className="h-4 w-48 rounded bg-[var(--surface-raised)]" />
-                <div className="h-3 w-28 rounded bg-[var(--surface-raised)]" />
+                <div className="animate-shimmer h-4 w-44 rounded-lg" />
+                <div className="animate-shimmer h-3 w-28 rounded-lg" />
               </div>
-              <div className="h-4 w-24 rounded bg-[var(--surface-raised)]" />
-              <div className="h-4 w-20 rounded bg-[var(--surface-raised)]" />
-              <div className="h-8 w-20 rounded bg-[var(--surface-raised)]" />
+              <div className="animate-shimmer hidden h-4 w-24 rounded-lg sm:block" />
+              <div className="animate-shimmer h-4 w-20 rounded-lg" />
             </div>
           ))}
         </div>

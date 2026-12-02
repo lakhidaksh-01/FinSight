@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Button from "../../components/common/Button";
 import Input from "../../components/common/Input";
@@ -84,16 +84,14 @@ export default function Register() {
           required
         />
         {error && (
-          <p role="alert" className="rounded-lg border border-[var(--danger)]/20 bg-[var(--danger-soft)] px-3 py-2.5 text-sm text-[var(--danger)]">
+          <p
+            role="alert"
+            className="rounded-xl border border-[var(--danger)]/20 bg-[var(--danger-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--danger)]"
+          >
             {error}
           </p>
         )}
-        <Button
-          type="submit"
-          loading={authenticating}
-          fullWidth
-          className="bg-[var(--accent)] text-[var(--text-inverse)] hover:bg-[var(--accent-strong)] shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-md)]"
-        >
+        <Button type="submit" loading={authenticating} fullWidth size="large">
           Create account
         </Button>
       </form>

@@ -1,9 +1,10 @@
-﻿import {
+import {
   Pencil,
   Trash2,
   WalletCards,
   CalendarDays,
 } from "lucide-react";
+import { motion } from "motion/react";
 import Button from "../common/Button";
 import { formatCurrency } from "../../utils/formatCurrency";
 import { formatDate } from "../../utils/formatDate";
@@ -23,7 +24,11 @@ function BudgetCard({ budget, onEdit, onDelete }) {
   const isOverBudget = spent > amount;
 
   return (
-    <div className="group relative overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)] transition-all duration-200 hover:shadow-[var(--shadow-md)] hover:border-[var(--border-strong)] hover:-translate-y-1 sm:p-6">
+    <motion.div
+      whileHover={{ y: -2 }}
+      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+      className="group relative overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)] transition-colors duration-200 hover:border-[var(--border-strong)] hover:shadow-[var(--shadow-md)] sm:p-6"
+    >
       <div className="pointer-events-none absolute -top-10 -right-10 h-32 w-32 rounded-full bg-[var(--accent-soft)] blur-[64px]" />
 
       <div className="relative">
@@ -71,12 +76,14 @@ function BudgetCard({ budget, onEdit, onDelete }) {
             </span>
           </div>
 
-          <div className="h-2.5 overflow-hidden rounded-full bg-[var(--border-subtle)]">
-            <div
-              className={`h-full rounded-full transition-all duration-700 ${
-                isOverBudget ? "bg-[var(--danger)]" : "bg-[var(--gradient-primary)]"
+          <div className="h-2.5 overflow-hidden rounded-full bg-[var(--surface-raised)]">
+            <motion.div
+              initial={{ width: 0 }}
+              animate={{ width: `${percentage}%` }}
+              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+              className={`h-full rounded-full ${
+                isOverBudget ? "bg-[var(--danger)]" : "bg-[image:var(--gradient-primary)]"
               }`}
-              style={{ width: `${percentage}%` }}
             />
           </div>
         </div>
@@ -97,7 +104,7 @@ function BudgetCard({ budget, onEdit, onDelete }) {
           </Button>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }
 

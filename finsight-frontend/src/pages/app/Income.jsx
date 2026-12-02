@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowUpRight, Plus, Wallet } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -7,6 +7,11 @@ import ConfirmDialog from "../../components/common/ConfirmDialog";
 import ErrorState from "../../components/common/ErrorState";
 import MetricCard from "../../components/common/MetricCard";
 import Modal from "../../components/common/Modal";
+import {
+  AnimatedNumber,
+  StaggerContainer,
+  StaggerItem,
+} from "../../components/common/MotionPrimitives";
 import IncomeFilters from "../../components/income/IncomeFilters";
 import IncomeForm from "../../components/income/IncomeForm";
 import IncomeTable from "../../components/income/IncomeTable";
@@ -76,40 +81,59 @@ export default function Income() {
         eyebrow="Transactions"
         description="Track every source of income feeding your financial plan."
         action={
-          <Button
-            icon={Plus}
-            onClick={() => setEditing(false)}
-            className="bg-[var(--accent)] text-[var(--text-inverse)] hover:bg-[var(--accent-strong)]"
-          >
+          <Button icon={Plus} onClick={() => setEditing(false)}>
             Add income
           </Button>
         }
       />
-      <div className="grid gap-4 sm:grid-cols-3">
-        <MetricCard
-          label="Filtered income"
-          value={formatCurrency(summary.total)}
-          detail={`${summary.count} matching records`}
-          icon={Wallet}
-          tone="success"
-        />
-        <MetricCard
-          label="This month"
-          value={formatCurrency(summary.thisMonth)}
-          detail="Matching income this month"
-          icon={ArrowUpRight}
-          tone="info"
-        />
-        <MetricCard
-          label="Average record"
-          value={formatCurrency(summary.average)}
-          detail={
-            summary.topCategory ? `Top source: ${summary.topCategory.category}` : "No source data yet"
-          }
-          icon={Wallet}
-          tone="warning"
-        />
-      </div>
+      <StaggerContainer className="grid gap-4 sm:grid-cols-3">
+        <StaggerItem>
+          <MetricCard
+            label="Filtered income"
+            value={
+              <AnimatedNumber
+                value={summary.total}
+                formatter={(v) => formatCurrency(v)}
+              />
+            }
+            detail={`${summary.count} matching records`}
+            icon={Wallet}
+            tone="success"
+          />
+        </StaggerItem>
+        <StaggerItem>
+          <MetricCard
+            label="This month"
+            value={
+              <AnimatedNumber
+                value={summary.thisMonth}
+                formatter={(v) => formatCurrency(v)}
+              />
+            }
+            detail="Matching income this month"
+            icon={ArrowUpRight}
+            tone="info"
+          />
+        </StaggerItem>
+        <StaggerItem>
+          <MetricCard
+            label="Average record"
+            value={
+              <AnimatedNumber
+                value={summary.average}
+                formatter={(v) => formatCurrency(v)}
+              />
+            }
+            detail={
+              summary.topCategory
+                ? `Top source: ${summary.topCategory.category}`
+                : "No source data yet"
+            }
+            icon={Wallet}
+            tone="warning"
+          />
+        </StaggerItem>
+      </StaggerContainer>
 
       <IncomeFilters filters={filters} onChange={setFilters} onReset={resetFilters} />
 

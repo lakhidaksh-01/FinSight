@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { LockKeyhole, UserRound } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -64,11 +64,11 @@ export default function Profile() {
           />
         </div>
 
-        <aside className="h-fit rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
+        <aside className="h-fit rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
             <UserRound size={18} />
           </div>
-          <h2 className="mt-4 text-sm font-semibold tracking-tight text-[var(--text-primary)]">
+          <h2 className="mt-4 font-display text-sm font-bold tracking-tight text-[var(--text-primary)]">
             Account security
           </h2>
           <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">

@@ -1,105 +1,104 @@
-﻿/* Premium motion for FinSight */
+/* Premium motion for FinSight */
 @keyframes premium-rise {
-from {
-opacity: 0;
-transform: translateY(10px);
-}
-to {
-opacity: 1;
-transform: translateY(0);
-}
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes fade-in {
-from {
-opacity: 0;
-}
-to {
-opacity: 1;
-}
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes scale-in {
-from {
-opacity: 0;
-transform: scale(0.96);
-}
-to {
-opacity: 1;
-transform: scale(1);
-}
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 @keyframes shimmer {
-0% {
-background-position: -200% 0;
-}
-100% {
-background-position: 200% 0;
-}
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
 }
 
 @keyframes pulse-glow {
-0%,
-100% {
-box-shadow: 0 0 0 0 rgb(124 58 237 / 0.4);
-}
-50% {
-box-shadow: 0 0 0 8px rgb(124 58 237 / 0);
-}
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(13 148 136 / 0.36);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgb(13 148 136 / 0);
+  }
 }
 
 @keyframes float {
-0% {
-transform: translateY(0);
-}
-50% {
-transform: translateY(-6px);
-}
-100% {
-transform: translateY(0);
-}
-}
-
-@keyframes slide-up {
-from {
-opacity: 0;
-transform: translateY(20px);
-}
-to {
-opacity: 1;
-transform: translateY(0);
-}
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
 }
 
 .animate-premium-rise {
-animation: premium-rise var(--transition-slow) ease-out both;
+  animation: premium-rise var(--transition-slow) both;
 }
+
 .animate-fade-in {
-animation: fade-in 400ms ease both;
+  animation: fade-in 320ms ease-out both;
 }
+
 .animate-scale-in {
-animation: scale-in 300ms ease both;
+  animation: scale-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-shimmer {
-background: linear-gradient(
-90deg,
-transparent 0%,
-rgb(255 255 255 / 0.06) 40%,
-transparent 100%
-);
-background-size: 200% 100%;
-animation: shimmer 2s infinite;
+  background: linear-gradient(
+    90deg,
+    var(--surface-raised) 0%,
+    color-mix(in srgb, var(--text-muted) 12%, var(--surface-raised)) 45%,
+    var(--surface-raised) 90%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.8s ease-in-out infinite;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.glass-surface {
+  background: var(--surface-glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
 
 @media (prefers-reduced-motion: reduce) {
-*,
-*::before,
-*::after {
-scroll-behavior: auto !important;
-animation-duration: 0.01ms !important;
-animation-iteration-count: 1 !important;
-transition-duration: 0.01ms !important;
-}
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

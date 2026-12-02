@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, Receipt, Trash2, Wallet } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -7,6 +7,11 @@ import ConfirmDialog from "../../components/common/ConfirmDialog";
 import ErrorState from "../../components/common/ErrorState";
 import MetricCard from "../../components/common/MetricCard";
 import Modal from "../../components/common/Modal";
+import {
+  AnimatedNumber,
+  StaggerContainer,
+  StaggerItem,
+} from "../../components/common/MotionPrimitives";
 import ExpenseFilters from "../../components/expenses/ExpenseFilters";
 import ExpenseForm from "../../components/expenses/ExpenseForm";
 import ExpenseTable from "../../components/expenses/ExpenseTable";
@@ -101,43 +106,60 @@ export default function Expenses() {
             >
               Delete all
             </Button>
-            <Button
-              icon={Plus}
-              onClick={() => setEditing(false)}
-              className="bg-[var(--accent)] text-[var(--text-inverse)] hover:bg-[var(--accent-strong)]"
-            >
+            <Button icon={Plus} onClick={() => setEditing(false)}>
               Add expense
             </Button>
           </div>
         }
       />
-      <div className="grid gap-4 sm:grid-cols-3">
-        <MetricCard
-          label="Filtered spending"
-          value={formatCurrency(summary.total)}
-          detail={`${summary.count} matching transactions`}
-          icon={Receipt}
-          tone="warning"
-        />
-        <MetricCard
-          label="This month"
-          value={formatCurrency(summary.thisMonth)}
-          detail="Matching expenses this month"
-          icon={Wallet}
-          tone="primary"
-        />
-        <MetricCard
-          label="Average transaction"
-          value={formatCurrency(summary.average)}
-          detail={
-            summary.topCategory
-              ? `Top category: ${summary.topCategory.category}`
-              : "No category data yet"
-          }
-          icon={Receipt}
-          tone="info"
-        />
-      </div>
+      <StaggerContainer className="grid gap-4 sm:grid-cols-3">
+        <StaggerItem>
+          <MetricCard
+            label="Filtered spending"
+            value={
+              <AnimatedNumber
+                value={summary.total}
+                formatter={(v) => formatCurrency(v)}
+              />
+            }
+            detail={`${summary.count} matching transactions`}
+            icon={Receipt}
+            tone="warning"
+          />
+        </StaggerItem>
+        <StaggerItem>
+          <MetricCard
+            label="This month"
+            value={
+              <AnimatedNumber
+                value={summary.thisMonth}
+                formatter={(v) => formatCurrency(v)}
+              />
+            }
+            detail="Matching expenses this month"
+            icon={Wallet}
+            tone="primary"
+          />
+        </StaggerItem>
+        <StaggerItem>
+          <MetricCard
+            label="Average transaction"
+            value={
+              <AnimatedNumber
+                value={summary.average}
+                formatter={(v) => formatCurrency(v)}
+              />
+            }
+            detail={
+              summary.topCategory
+                ? `Top category: ${summary.topCategory.category}`
+                : "No category data yet"
+            }
+            icon={Receipt}
+            tone="info"
+          />
+        </StaggerItem>
+      </StaggerContainer>
 
       <ExpenseFilters filters={filters} onChange={setFilters} onReset={resetFilters} />
 

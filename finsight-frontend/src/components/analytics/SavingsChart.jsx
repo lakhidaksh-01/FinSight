@@ -1,4 +1,4 @@
-﻿import {
+import {
   ResponsiveContainer,
   AreaChart,
   Area,
@@ -8,9 +8,11 @@
   Tooltip,
 } from "recharts";
 import { PiggyBank } from "lucide-react";
+import { useReducedMotion } from "motion/react";
 import { formatCurrency } from "../../utils/formatCurrency";
 
 function SavingsChart({ data = [], title = "Savings Trend", description = "See how your savings are developing over time." }) {
+  const shouldReduceMotion = useReducedMotion();
   return (
     <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
       <div className="mb-6 flex items-start gap-3">
@@ -56,8 +58,10 @@ function SavingsChart({ data = [], title = "Savings Trend", description = "See h
                 type="monotone"
                 dataKey="amount"
                 stroke="var(--chart-3)"
-                strokeWidth="3"
+                strokeWidth={2.5}
                 fill="url(#savingsGradient)"
+                isAnimationActive={!shouldReduceMotion}
+                animationDuration={750}
               />
             </AreaChart>
           </ResponsiveContainer>

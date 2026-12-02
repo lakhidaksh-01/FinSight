@@ -25,6 +25,7 @@
     "recharts": "^3.10.1",
     "sonner": "^2.0.8",
     "tailwindcss": "^4.3.3",
+    "three": "^0.187.0",
     "zod": "^4.6.5"
   },
   "devDependencies": {

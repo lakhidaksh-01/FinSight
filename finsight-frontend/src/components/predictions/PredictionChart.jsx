@@ -1,4 +1,4 @@
-﻿import {
+import {
   ResponsiveContainer,
   AreaChart,
   Area,
@@ -9,6 +9,7 @@
   Legend,
 } from "recharts";
 import { BrainCircuit } from "lucide-react";
+import { useReducedMotion } from "motion/react";
 import { formatCurrency } from "../../utils/formatCurrency";
 
 /*
@@ -17,6 +18,7 @@ import { formatCurrency } from "../../utils/formatCurrency";
  * Historical vs predicted spending areas.
  */
 function PredictionChart({ data = [], title = "Prediction Forecast", description = "Compare historical values with predicted values." }) {
+  const shouldReduceMotion = useReducedMotion();
   return (
     <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
       <div className="mb-6 flex items-start gap-3">
@@ -71,19 +73,23 @@ function PredictionChart({ data = [], title = "Prediction Forecast", description
                 dataKey="historical"
                 name="Historical"
                 stroke="var(--chart-1)"
-                strokeWidth="3"
+                strokeWidth={2.5}
                 fill="url(#predictionHistorical)"
                 connectNulls
+                isAnimationActive={!shouldReduceMotion}
+                animationDuration={750}
               />
               <Area
                 type="monotone"
                 dataKey="predicted"
                 name="Predicted"
                 stroke="var(--chart-6)"
-                strokeWidth="3"
+                strokeWidth={2.5}
                 strokeDasharray="6 4"
                 fill="url(#predictionForecast)"
                 connectNulls
+                isAnimationActive={!shouldReduceMotion}
+                animationDuration={750}
               />
             </AreaChart>
           </ResponsiveContainer>

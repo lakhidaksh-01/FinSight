@@ -1,4 +1,4 @@
-﻿import {
+import {
   ResponsiveContainer,
   PieChart,
   Pie,
@@ -7,6 +7,7 @@
   Legend,
 } from "recharts";
 import { PieChart as PieChartIcon } from "lucide-react";
+import { useReducedMotion } from "motion/react";
 import { formatCurrency } from "../../utils/formatCurrency";
 
 const CHART_COLORS = [
@@ -19,6 +20,7 @@ const CHART_COLORS = [
 ];
 
 function CategoryChart({ data = [], title = "Spending by Category", description = "Understand where your money is going." }) {
+  const shouldReduceMotion = useReducedMotion();
   return (
     <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
       <div className="mb-6 flex items-start gap-3">
@@ -48,6 +50,8 @@ function CategoryChart({ data = [], title = "Spending by Category", description 
                 innerRadius={70}
                 outerRadius={110}
                 paddingAngle={4}
+                isAnimationActive={!shouldReduceMotion}
+                animationDuration={750}
               >
                 {data.map((entry, index) => (
                   <Cell key={`category-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />

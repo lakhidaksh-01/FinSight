@@ -1,4 +1,4 @@
-﻿import {
+import {
   ResponsiveContainer,
   BarChart,
   Bar,
@@ -9,9 +9,11 @@
   Legend,
 } from "recharts";
 import { ArrowLeftRight } from "lucide-react";
+import { useReducedMotion } from "motion/react";
 import { formatCurrency } from "../../utils/formatCurrency";
 
 function IncomeExpenseChart({ data = [], title = "Income vs Expenses", description = "Compare money coming in with money going out." }) {
+  const shouldReduceMotion = useReducedMotion();
   const getSeriesName = (name) => {
     if (name === "income" || name === "Income") return "Income";
     if (name === "expenses" || name === "Expenses") return "Expenses";
@@ -59,6 +61,8 @@ function IncomeExpenseChart({ data = [], title = "Income vs Expenses", descripti
                 fill="var(--chart-3)"
                 radius={[6, 6, 0, 0]}
                 maxBarSize={34}
+                isAnimationActive={!shouldReduceMotion}
+                animationDuration={750}
               />
               <Bar
                 dataKey="expenses"
@@ -66,6 +70,8 @@ function IncomeExpenseChart({ data = [], title = "Income vs Expenses", descripti
                 fill="var(--chart-1)"
                 radius={[6, 6, 0, 0]}
                 maxBarSize={34}
+                isAnimationActive={!shouldReduceMotion}
+                animationDuration={750}
               />
             </BarChart>
           </ResponsiveContainer>

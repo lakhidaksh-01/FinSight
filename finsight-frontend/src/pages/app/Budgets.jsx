@@ -1,11 +1,16 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import Button from "../../components/common/Button";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import ErrorState from "../../components/common/ErrorState";
+import LoadingSkeleton from "../../components/common/LoadingSkeleton";
 import Modal from "../../components/common/Modal";
+import {
+  StaggerContainer,
+  StaggerItem,
+} from "../../components/common/MotionPrimitives";
 import BudgetCard from "../../components/budgets/BudgetCard";
 import BudgetForm from "../../components/budgets/BudgetForm";
 import BudgetSummary from "../../components/budgets/BudgetSummary";
@@ -126,25 +131,22 @@ export default function Budgets() {
 
       {error && <ErrorState message={error} onRetry={refresh} />}
       {!error && loading && (
-        <p className="py-8 text-center text-sm text-[var(--text-muted)]">
-          Loading budgets…
-        </p>
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <LoadingSkeleton className="h-56" count={3} />
+        </div>
       )}
       {!error &&
         !loading &&
         budgets.length === 0 && (
-          <div className="rounded-3xl border border-dashed border-[var(--border-subtle)] bg-[var(--surface-raised)]/50 px-8 py-16 text-center">
+          <div className="rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--surface-raised)]/50 px-8 py-16 text-center">
             <Plus size={32} className="mx-auto text-[var(--text-muted)]" />
-            <h2 className="mt-4 text-sm font-semibold text-[var(--text-primary)]">
+            <h2 className="mt-4 font-display text-sm font-semibold text-[var(--text-primary)]">
               No budgets for this period
             </h2>
             <p className="mt-1 text-sm text-[var(--text-muted)]">
               Create a category limit to start tracking monthly spending.
             </p>
-            <Button
-              onClick={() => setEditing(false)}
-              className="mt-6 bg-[var(--accent)] text-[var(--text-inverse)] hover:bg-[var(--accent-strong)]"
-            >
+            <Button onClick={() => setEditing(false)} className="mt-6">
               Create budget
             </Button>
           </div>
@@ -152,16 +154,17 @@ export default function Budgets() {
       {!error &&
         !loading &&
         budgets.length > 0 && (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <StaggerContainer className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {budgets.map((budget) => (
-              <BudgetCard
-                key={budget.id || budget._id}
-                budget={budget}
-                onEdit={setEditing}
-                onDelete={setDeleting}
-              />
+              <StaggerItem key={budget.id || budget._id}>
+                <BudgetCard
+                  budget={budget}
+                  onEdit={setEditing}
+                  onDelete={setDeleting}
+                />
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerContainer>
         )}
 
       <Modal

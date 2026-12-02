@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import Button from "../../components/common/Button";
 import Input from "../../components/common/Input";
@@ -83,21 +83,19 @@ export default function VerifyOTP() {
           required
         />
         {error && (
-          <p role="alert" className="rounded-lg border border-[var(--danger)]/20 bg-[var(--danger-soft)] px-3 py-2.5 text-sm text-[var(--danger)]">
+          <p
+            role="alert"
+            className="rounded-xl border border-[var(--danger)]/20 bg-[var(--danger-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--danger)]"
+          >
             {error}
           </p>
         )}
-        <Button
-          type="submit"
-          loading={authenticating}
-          fullWidth
-          className="bg-[var(--accent)] text-[var(--text-inverse)] hover:bg-[var(--accent-strong)] shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-md)]"
-        >
+        <Button type="submit" loading={authenticating} fullWidth size="large">
           Verify code
         </Button>
       </form>
-      <div className="mt-5 flex items-center justify-between text-sm">
-        <span className="text-[var(--text-muted)]">
+      <div className="mt-5 flex items-center justify-between text-xs">
+        <span className="tabular-nums text-[var(--text-muted)]">
           {seconds ? `Code expires in ${seconds}s` : "Code expired"}
         </span>
         <button

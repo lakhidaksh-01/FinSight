@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import Button from "../../components/common/Button";
 import Input from "../../components/common/Input";
@@ -50,13 +50,16 @@ export default function Login() {
           </p>
         )}
         <div>
-          <div className="mb-2 flex justify-between">
-            <label htmlFor="password" className="text-sm font-medium text-[var(--text-secondary)]">
+          <div className="mb-1.5 flex items-center justify-between">
+            <label
+              htmlFor="password"
+              className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]"
+            >
               Password
             </label>
             <Link
               to={ROUTES.FORGOT_PASSWORD}
-              className="text-xs text-[var(--accent)] transition-colors hover:text-[var(--accent-strong)]"
+              className="text-xs font-medium text-[var(--accent)] transition-colors hover:text-[var(--accent-strong)]"
             >
               Forgot password?
             </Link>
@@ -72,16 +75,14 @@ export default function Login() {
           />
         </div>
         {error && (
-          <p role="alert" className="rounded-lg border border-[var(--danger)]/20 bg-[var(--danger-soft)] px-3 py-2.5 text-sm text-[var(--danger)]">
+          <p
+            role="alert"
+            className="rounded-xl border border-[var(--danger)]/20 bg-[var(--danger-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--danger)]"
+          >
             {error}
           </p>
         )}
-        <Button
-          type="submit"
-          loading={authenticating}
-          fullWidth
-          className="bg-[var(--accent)] text-[var(--text-inverse)] hover:bg-[var(--accent-strong)] shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-md)]"
-        >
+        <Button type="submit" loading={authenticating} fullWidth size="large">
           Sign in
         </Button>
       </form>

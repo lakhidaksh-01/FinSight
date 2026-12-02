@@ -1,4 +1,4 @@
-﻿import { motion } from "motion/react";
+import { motion } from "motion/react";
 
 /*
  * Card
@@ -29,14 +29,12 @@ function Card({
     <motion.div
       whileHover={
         hover
-          ? { y: -2, transition: { duration: 0.2, ease: "easeOut" } }
+          ? { y: -2, transition: { duration: 0.2, ease: [0.22, 1, 0.36, 1] } }
           : undefined
       }
-      className={`relative overflow-hidden rounded-3xl ${
-        bordered
-          ? "border border-[var(--border-subtle)]"
-          : ""
-      } bg-[var(--surface)] shadow-[var(--shadow-sm)] transition-all duration-200 ${
+      className={`relative overflow-hidden rounded-2xl ${
+        bordered ? "border border-[var(--border-subtle)]" : ""
+      } bg-[var(--surface)] shadow-[var(--shadow-sm)] transition-colors duration-200 ${
         hover
           ? "hover:shadow-[var(--shadow-md)] hover:border-[var(--border-strong)]"
           : ""
