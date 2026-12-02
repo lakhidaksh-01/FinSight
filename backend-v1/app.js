@@ -20,7 +20,7 @@ app.set("trust proxy", 1);
 app.use(helmet());
 
 const allowedOrigins = [
-  "https://fin-sight-ten-zeta.vercel.app",
+  "https://fin-sight-blue-theta.vercel.app/",
   "http://localhost:5173",
   process.env.FRONTEND_URL
 ].filter(Boolean);
