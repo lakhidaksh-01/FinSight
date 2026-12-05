@@ -43,7 +43,7 @@ function FinancialHealthCard({
   const strokeDashoffset = circumference * (1 - safeScore / 100);
 
   return (
-    <div className="flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
+    <div className="h-fit self-start rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
@@ -61,7 +61,7 @@ function FinancialHealthCard({
         </div>
       </div>
 
-      <div className="mt-6 flex items-center gap-5">
+      <div className="mt-5 flex items-center gap-5">
         <div className="relative flex h-26 w-26 shrink-0 items-center justify-center">
           <svg
             className="h-full w-full -rotate-90"

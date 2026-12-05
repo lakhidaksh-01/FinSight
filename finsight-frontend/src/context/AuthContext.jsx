@@ -187,8 +187,8 @@ export function AuthProvider({ children }) {
         const { token, user: signedIn } = await authService.login(credentials);
 
         applySession(token, signedIn);
-
-        return (await refreshProfile()) || signedIn;
+        void refreshProfile();
+        return signedIn;
       });
     },
     [applySession, refreshProfile, run]

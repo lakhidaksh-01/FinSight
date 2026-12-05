@@ -53,6 +53,35 @@ Every tool call: validate token → look up session → decrypt FinSight JWT fro
 
 ---
 
+## Knowledge base ingestion
+
+Run `npm run reindex` from `mcp-server/` to read the repository-root
+`FINSIGHT_FRONTEND_KNOWLEDGE.md`, split it into Markdown-section chunks, generate
+embeddings through a configured OpenAI-compatible API, and store chunk text,
+section metadata, model ID, and vectors in MongoDB Atlas's `knowledge_chunks`
+collection. The script creates or updates the Atlas Vector Search index using
+the returned vector dimension.
+
+Set `EMBEDDING_API_URL` to the provider's `/v1/embeddings` endpoint,
+`EMBEDDING_API_KEY`, and `EMBEDDING_MODEL`. `EMBEDDING_DIMENSIONS` is optional;
+when unset, the API's default vector size is used. Models requiring different
+document/query task types can use `EMBEDDING_DOCUMENT_INPUT_TYPE` and
+`EMBEDDING_QUERY_INPUT_TYPE`. The exported `searchKnowledge()` helper embeds
+queries with these same settings and searches the Atlas index, ensuring
+ingestion and retrieval use one configured model and dimension. The chatbot
+retrieves up to five chunks for frontend/product questions; personalized
+financial questions bypass static retrieval and use the authenticated FinSight
+tools within the existing chat session.
+
+The client follows NVIDIA's OpenAI-compatible NeMo Retriever Embedding NIM
+`POST /v1/embeddings` contract. NVIDIA's docs recommend `passage` for documents
+and `query` for search queries on models requiring asymmetric task types.
+Configure the desired NVIDIA NIM URL, model, key, dimensions, and task types
+through the variables above; the implementation does not select a provider or
+model by default.
+
+References: [NVIDIA NeMo Retriever Embedding NIM API usage](https://docs.nvidia.com/nim/nemo-retriever/embedding/latest/use-the-api-openai.html) and [supported models](https://docs.nvidia.com/nim/nemo-retriever/embedding/latest/support-matrix.html).
+
 ## The 14 read-only tools
 
 | Tool | Backend endpoint |

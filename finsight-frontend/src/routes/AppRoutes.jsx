@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import LoadingSpinner from "../components/common/LoadingSpinner";
 import ProtectedRoute from "../components/common/ProtectedRoute";
-import AppLayout from "../components/layout/AppLayout";
 import { ROUTES } from "../constants/app";
 import { useAuth } from "../hooks/useAuth";
 
@@ -20,6 +19,7 @@ const Goals = lazy(() => import("../pages/app/Goals"));
 const Analytics = lazy(() => import("../pages/app/Analytics"));
 const Predictions = lazy(() => import("../pages/app/Predictions"));
 const Profile = lazy(() => import("../pages/app/Profile"));
+const AppLayout = lazy(() => import("../components/layout/AppLayout"));
 
 function GuestRoute() {
 	const { user, loading } = useAuth();

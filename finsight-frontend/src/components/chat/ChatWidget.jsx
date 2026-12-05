@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowUp,
+  Bot,
   Loader2,
   PiggyBank,
   ShieldCheck,
@@ -12,17 +13,18 @@ import {
 import { AnimatePresence, motion } from "motion/react";
 import { useAuth } from "../../hooks/useAuth";
 import { useChat } from "../../hooks/useChat";
-import TripoAgentAvatar from "./TripoAgentAvatar";
+
+const TripoAgentAvatar = lazy(() => import("./TripoAgentAvatar"));
 
 /*
  * ChatWidget
  * ----------
- * Floating 3D Finance Agent ("Tripo") + panel rendered inside AppLayout,
- * so it appears on every logged-in FinSight page.
+ * Floating 3D Finance Agent ("FinSight Agent") + greeting card + panel
+ * rendered inside AppLayout, so it appears on every logged-in FinSight page.
  *
  *   - Hidden until a chat session is active (started on sign in).
  *   - Token lives only in React state (useChat), never in localStorage.
- *   - Loading states, errors and a friendly expiry message are shown inline.
+ *   - 3D Three.js avatar is lazy-loaded so /login and initial load stay fast.
  */
 
 const SUGGESTED_PROMPTS = [
@@ -52,10 +54,23 @@ const SUGGESTED_PROMPTS = [
   },
 ];
 
+function AgentBadge({ size = "sm" }) {
+  const dims = size === "lg" ? "h-10 w-10 rounded-2xl" : "h-7 w-7 rounded-xl";
+  const iconSize = size === "lg" ? 19 : 14;
+  return (
+    <div
+      className={`flex shrink-0 items-center justify-center bg-[image:var(--gradient-primary)] text-white shadow-[var(--shadow-xs)] ${dims}`}
+    >
+      <Bot size={iconSize} strokeWidth={2} />
+    </div>
+  );
+}
+
 export default function ChatWidget() {
   const { user } = useAuth();
   const { isReady, loading, error, messages, sendMessage } = useChat();
   const [isOpen, setIsOpen] = useState(false);
+  const [showGreeting, setShowGreeting] = useState(true);
   const [draft, setDraft] = useState("");
   const [waveTrigger, setWaveTrigger] = useState(0);
   const scrollEndRef = useRef(null);
@@ -67,6 +82,7 @@ export default function ChatWidget() {
   }, [messages, isOpen, loading]);
 
   const handleToggle = () => {
+    setShowGreeting(false);
     setIsOpen((open) => {
       if (!open) {
         setWaveTrigger((n) => n + 1);
@@ -91,6 +107,8 @@ export default function ChatWidget() {
   const handleQuickPrompt = useCallback(
     async (prompt) => {
       if (loading) return;
+      setShowGreeting(false);
+      setIsOpen(true);
       await sendMessage(prompt);
     },
     [loading, sendMessage]
@@ -102,32 +120,70 @@ export default function ChatWidget() {
 
   return (
     <>
-      {/* Free-floating 3D Tripo Finance Agent trigger */}
-      <div className="fixed bottom-4 right-4 z-50 flex flex-col items-end gap-1.5 sm:bottom-5 sm:right-6">
-        <AnimatePresence>
-          {!isOpen && (
-            <motion.button
-              type="button"
-              onClick={handleToggle}
-              initial={{ opacity: 0, y: 6, scale: 0.94 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 4, scale: 0.94 }}
-              transition={{ duration: 0.2 }}
-              className="glass-surface group hidden items-center gap-2 rounded-full border border-[var(--border-subtle)] px-3 py-1 text-[11px] font-semibold text-[var(--text-primary)] shadow-[var(--shadow-md)] transition-all hover:border-[var(--accent)]/40 sm:inline-flex"
-            >
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--success)] opacity-60" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--success)]" />
-              </span>
-              <span>Ask Tripo</span>
-            </motion.button>
-          )}
-        </AnimatePresence>
+      {/* Proactive "Hello" greeting card on login (matches reference) */}
+      <AnimatePresence>
+        {!isOpen && showGreeting && (
+          <motion.div
+            initial={{ opacity: 0, y: 10, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.96 }}
+            transition={{ duration: 0.25, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed bottom-6 right-28 z-50 hidden w-[268px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-3.5 shadow-[var(--shadow-lg)] sm:block"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-[var(--success)]" />
+                <span className="text-[11px] font-semibold text-[var(--text-muted)]">
+                  FinSight Agent
+                </span>
+              </div>
+              <button
+                type="button"
+                aria-label="Dismiss greeting"
+                onClick={() => setShowGreeting(false)}
+                className="flex h-5 w-5 items-center justify-center rounded-md text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]"
+              >
+                <X size={12} strokeWidth={2.2} />
+              </button>
+            </div>
 
+            <p className="mt-1.5 font-display text-sm font-bold text-[var(--text-primary)]">
+              Hi {firstName}!
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+              I can check your spending, budgets, and savings goals for you.
+            </p>
+
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() =>
+                  handleQuickPrompt("Review my recent spending and top categories")
+                }
+                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-raised)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent)]/40 hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"
+              >
+                Spending review
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  handleQuickPrompt("How am I tracking against my budgets?")
+                }
+                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-raised)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent)]/40 hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"
+              >
+                Budget check
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Free-floating 3D FinSight Agent trigger */}
+      <div className="fixed bottom-4 right-4 z-50 sm:bottom-5 sm:right-5">
         <motion.button
           type="button"
           aria-label={
-            isOpen ? "Close Tripo Finance Agent" : "Open Tripo Finance Agent"
+            isOpen ? "Close FinSight Agent" : "Open FinSight Agent"
           }
           onClick={handleToggle}
           onMouseEnter={() => setWaveTrigger((n) => n + 1)}
@@ -135,35 +191,35 @@ export default function ChatWidget() {
           whileHover={loading ? undefined : { scale: 1.06, y: -3 }}
           whileTap={loading ? undefined : { scale: 0.95 }}
           transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-          className={`group relative flex h-[92px] w-[92px] items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+          className={`group relative flex h-[88px] w-[88px] items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
             loading ? "pointer-events-none opacity-80" : ""
           }`}
         >
-          {/* Soft ambient glow halo — no hard border box */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-1 rounded-full bg-[radial-gradient(circle,var(--accent-soft)_0%,transparent_70%)] blur-md transition-transform duration-300 group-hover:scale-110"
+            className="pointer-events-none absolute inset-2 rounded-full bg-[radial-gradient(circle,var(--accent-soft)_0%,transparent_72%)] blur-md transition-transform duration-300 group-hover:scale-110"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-1.5 h-3 w-12 rounded-full bg-black/15 blur-sm dark:bg-black/45"
+            className="pointer-events-none absolute bottom-1.5 h-2.5 w-11 rounded-full bg-black/15 blur-sm dark:bg-black/45"
           />
-
-          <TripoAgentAvatar
-            size={92}
-            waveTrigger={waveTrigger}
-            className="relative z-10 drop-shadow-[0_10px_18px_rgba(13,148,136,0.22)]"
-          />
+          <Suspense fallback={<AgentBadge size="lg" />}>
+            <TripoAgentAvatar
+              size={88}
+              waveTrigger={waveTrigger}
+              className="relative z-10 drop-shadow-[0_10px_18px_rgba(13,148,136,0.2)]"
+            />
+          </Suspense>
 
           {isOpen && (
-            <span className="absolute right-1 top-1 z-20 flex h-6 w-6 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--text-primary)] shadow-[var(--shadow-sm)]">
+            <span className="absolute right-1.5 top-1.5 z-20 flex h-6 w-6 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--text-primary)] shadow-[var(--shadow-sm)]">
               <X size={13} strokeWidth={2.3} />
             </span>
           )}
         </motion.button>
       </div>
 
-      {/* Tripo Finance Agent Panel */}
+      {/* FinSight Finance Agent Panel */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
@@ -171,9 +227,9 @@ export default function ChatWidget() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 14, scale: 0.96 }}
             transition={{ type: "spring", stiffness: 360, damping: 30 }}
-            className="fixed bottom-28 right-4 z-50 flex h-[560px] max-h-[calc(100vh-8.5rem)] w-[calc(100vw-2rem)] origin-bottom-right flex-col overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface)] shadow-[var(--shadow-lg)] sm:bottom-28 sm:right-6 sm:w-[420px]"
+            className="fixed bottom-28 right-4 z-50 flex h-[540px] max-h-[calc(100vh-8.5rem)] w-[calc(100vw-2rem)] origin-bottom-right flex-col overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface)] shadow-[var(--shadow-lg)] sm:bottom-28 sm:right-6 sm:w-[410px]"
           >
-            {/* Elevated Gradient Header */}
+            {/* Header */}
             <div className="relative overflow-hidden border-b border-[var(--border-subtle)] bg-[image:var(--gradient-hero)] px-5 py-4 text-white">
               <div
                 aria-hidden="true"
@@ -182,17 +238,11 @@ export default function ChatWidget() {
 
               <div className="relative flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-white/10 backdrop-blur-md">
-                    <TripoAgentAvatar
-                      size={48}
-                      waveTrigger={waveTrigger}
-                      interactive={false}
-                    />
-                  </div>
+                  <AgentBadge size="lg" />
                   <div>
                     <div className="flex items-center gap-2">
                       <h3 className="font-display text-base font-bold tracking-tight text-white">
-                        Tripo AI
+                        FinSight Agent
                       </h3>
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300 ring-1 ring-emerald-400/25">
                         <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
@@ -200,14 +250,14 @@ export default function ChatWidget() {
                       </span>
                     </div>
                     <p className="mt-0.5 text-[11px] text-white/75">
-                      Your Personal Finance Agent
+                      Personal Finance Intelligence
                     </p>
                   </div>
                 </div>
 
                 <button
                   type="button"
-                  aria-label="Close Tripo Finance Agent"
+                  aria-label="Close FinSight Agent"
                   onClick={() => setIsOpen(false)}
                   className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white/80 transition-colors hover:bg-white/20 hover:text-white"
                 >
@@ -216,7 +266,7 @@ export default function ChatWidget() {
               </div>
             </div>
 
-            {/* Subtle context bar */}
+            {/* Context Bar */}
             <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--surface-raised)]/60 px-5 py-2 text-[11px] text-[var(--text-muted)]">
               <span className="inline-flex items-center gap-1.5 font-medium">
                 <ShieldCheck size={13} className="text-[var(--accent)]" />
@@ -238,22 +288,12 @@ export default function ChatWidget() {
               {messages.length === 0 && !loading && (
                 <div className="flex h-full flex-col justify-between gap-4">
                   <div className="flex items-start gap-2.5">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] shadow-[var(--shadow-xs)]">
-                      <TripoAgentAvatar
-                        size={32}
-                        waveTrigger={0}
-                        interactive={false}
-                      />
-                    </div>
+                    <AgentBadge />
                     <div className="rounded-2xl rounded-tl-sm border border-[var(--border-subtle)] bg-[var(--surface)] p-4 shadow-[var(--shadow-xs)]">
                       <p className="text-sm leading-relaxed text-[var(--text-primary)]">
-                        Hey <span className="font-semibold">{firstName}</span>!
-                        I&apos;m{" "}
-                        <span className="font-semibold text-[var(--accent)]">
-                          Tripo
-                        </span>
-                        , your finance agent. Ask me about your cash flow,
-                        budgets, or savings goals.
+                        Hi <span className="font-semibold">{firstName}</span>!
+                        Ask me anything about your cash flow, budgets,
+                        expenses, or savings goals.
                       </p>
                     </div>
                   </div>
@@ -300,15 +340,7 @@ export default function ChatWidget() {
                       isUser ? "justify-end" : "justify-start"
                     }`}
                   >
-                    {!isUser && (
-                      <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] shadow-[var(--shadow-xs)]">
-                        <TripoAgentAvatar
-                          size={28}
-                          waveTrigger={0}
-                          interactive={false}
-                        />
-                      </div>
-                    )}
+                    {!isUser && <AgentBadge />}
                     <div
                       className={`max-w-[80%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
                         isUser
@@ -324,13 +356,7 @@ export default function ChatWidget() {
 
               {loading && (
                 <div className="flex items-end gap-2">
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] shadow-[var(--shadow-xs)]">
-                    <TripoAgentAvatar
-                      size={28}
-                      waveTrigger={0}
-                      interactive={false}
-                    />
-                  </div>
+                  <AgentBadge />
                   <div className="flex items-center gap-1.5 rounded-2xl rounded-bl-sm border border-[var(--border-subtle)] bg-[var(--surface)] px-4 py-3 shadow-[var(--shadow-xs)]">
                     <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[var(--accent)] [animation-delay:-0.25s]" />
                     <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[var(--accent)] [animation-delay:-0.12s]" />
@@ -350,12 +376,12 @@ export default function ChatWidget() {
               <div className="flex items-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-1.5 pl-4 transition-all focus-within:border-[var(--accent)] focus-within:bg-[var(--surface)] focus-within:ring-2 focus-within:ring-[var(--accent)]/15">
                 <input
                   type="text"
-                  placeholder="Ask Tripo about your finances…"
+                  placeholder="Ask about your finances…"
                   value={draft}
                   onChange={(event) => setDraft(event.target.value)}
                   disabled={loading}
-                  aria-label="Ask Tripo about your finances"
-                  className="h-9 flex-1 bg-transparent text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)] disabled:opacity-50"
+                  aria-label="Ask about your finances"
+                  className="h-9 flex-1 bg-transparent text-sm text-[var(--text-primary)] !outline-none placeholder:text-[var(--text-muted)] disabled:opacity-50"
                 />
                 <button
                   type="submit"
