@@ -23,6 +23,7 @@
 import api, { unwrap, unwrapMessage } from "./api";
 
 const RESOURCE = "/auth";
+const PASSWORD_RESET_REQUEST_TIMEOUT_MS = 60_000;
 
 const fromAuthPayload = (payload) => {
   if (!payload) {
@@ -82,6 +83,8 @@ export const authService = {
   async forgotPassword(email) {
     const response = await api.post(`${RESOURCE}/forgot-password`, {
       email: String(email || "").trim().toLowerCase(),
+    }, {
+      timeout: PASSWORD_RESET_REQUEST_TIMEOUT_MS,
     });
 
     return {
@@ -89,6 +92,7 @@ export const authService = {
         response,
         "If an account with that email exists, an OTP has been sent."
       ),
+      expiresAt: unwrap(response)?.expiresAt || null,
     };
   },
 

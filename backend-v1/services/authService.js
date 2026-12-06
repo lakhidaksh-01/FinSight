@@ -192,6 +192,8 @@ export const updateProfile = async (
 
 // Send password reset OTP
 export const forgotPassword = async (email) => {
+  const expiresAt = new Date(Date.now() + 90 * 1000);
+
   if (!email || typeof email !== "string") {
     throw new ApiError(
       400,
@@ -213,15 +215,10 @@ export const forgotPassword = async (email) => {
    */
   if (!user) {
     return {
-      message:
-        "If an account with that email exists, an OTP has been sent."
+      message: "If an account with that email exists, an OTP has been sent.",
+      expiresAt
     };
   }
-
-  // Remove previous password reset requests
-  await PasswordReset.deleteMany({
-    email: normalizedEmail
-  });
 
   // Generate 6-digit OTP
   const otp = crypto
@@ -234,26 +231,28 @@ export const forgotPassword = async (email) => {
     10
   );
 
-  // OTP expires after 90 seconds
-  const expiresAt = new Date(
-    Date.now() + 90 * 1000
-  );
-
-  await PasswordReset.create({
-    email: normalizedEmail,
-    otpHash,
-    expiresAt
-  });
-
   // Send OTP to registered email
   await sendPasswordResetOtp(
     normalizedEmail,
     otp
   );
 
+  // Start the validity window after the mail service accepts the message.
+  const otpExpiresAt = new Date(Date.now() + 90 * 1000);
+
+  await PasswordReset.deleteMany({
+    email: normalizedEmail
+  });
+
+  await PasswordReset.create({
+    email: normalizedEmail,
+    otpHash,
+    expiresAt: otpExpiresAt
+  });
+
   return {
-    message:
-      "If an account with that email exists, an OTP has been sent."
+    message: "If an account with that email exists, an OTP has been sent.",
+    expiresAt: otpExpiresAt
   };
 };
 

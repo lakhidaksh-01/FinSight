@@ -250,6 +250,7 @@ export function AuthProvider({ children }) {
         setResetSession({
           email: String(email || "").trim().toLowerCase(),
           requestedAt: new Date().toISOString(),
+          otpExpiresAt: result.expiresAt,
         });
 
         return result;

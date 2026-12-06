@@ -74,6 +74,13 @@ describe("Password Reset API", () => {
   test(
     "should send password reset OTP",
     async () => {
+      let acceptedAt;
+
+      sendPasswordResetOtp.mockImplementationOnce(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        acceptedAt = Date.now();
+      });
+
       const response =
         await request(app)
           .post(
@@ -96,6 +103,10 @@ describe("Password Reset API", () => {
       ).toContain(
         "OTP has been sent"
       );
+
+      expect(
+        response.body.data.expiresAt
+      ).toBeTruthy();
 
       expect(
         sendPasswordResetOtp
@@ -132,6 +143,15 @@ describe("Password Reset API", () => {
       expect(
         resetRequest.expiresAt
       ).toBeInstanceOf(Date);
+      expect(
+        resetRequest.expiresAt.getTime()
+      ).toBeGreaterThanOrEqual(Date.now() + 85_000);
+      expect(
+        resetRequest.expiresAt.getTime()
+      ).toBeLessThanOrEqual(Date.now() + 90_000);
+      expect(
+        resetRequest.expiresAt.getTime()
+      ).toBeGreaterThanOrEqual(acceptedAt + 89_000);
 
       expect(
         resetRequest.verified
@@ -539,6 +559,10 @@ describe("Password Reset API", () => {
       ).toContain(
         "If an account with that email exists"
       );
+
+      expect(
+        response.body.data.expiresAt
+      ).toBeTruthy();
 
       expect(
         sendPasswordResetOtp

@@ -20,7 +20,11 @@ export default function ForgotPassword() {
       const result = await forgotPassword(email);
       setMessage(result.message);
       navigate(ROUTES.VERIFY_OTP, {
-        state: { email: email.trim().toLowerCase(), message: result.message },
+        state: {
+          email: email.trim().toLowerCase(),
+          message: result.message,
+          otpExpiresAt: result.expiresAt,
+        },
       });
     } catch (requestError) {
       setError(requestError.message || "Unable to request a reset code.");

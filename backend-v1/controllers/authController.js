@@ -50,7 +50,10 @@ export const forgotPasswordController = async (
 
     res.status(200).json({
       success: true,
-      message: result.message
+      message: result.message,
+      data: {
+        expiresAt: result.expiresAt
+      }
     });
   } catch (error) {
     next(error);

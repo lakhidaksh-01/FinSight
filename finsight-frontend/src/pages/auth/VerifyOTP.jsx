@@ -13,13 +13,27 @@ export default function VerifyOTP() {
   const email = location.state?.email || resetSession?.email || "";
   const [otp, setOtp] = useState("");
   const [error, setError] = useState("");
+  const [otpExpiresAt, setOtpExpiresAt] = useState(
+    resetSession?.otpExpiresAt || location.state?.otpExpiresAt || null
+  );
   const [seconds, setSeconds] = useState(90);
 
   useEffect(() => {
-    if (seconds <= 0) return undefined;
-    const timer = window.setTimeout(() => setSeconds((value) => value - 1), 1000);
-    return () => window.clearTimeout(timer);
-  }, [seconds]);
+    const timer = window.setInterval(() => {
+      if (otpExpiresAt) {
+        const expiryTime = new Date(otpExpiresAt).getTime();
+
+        if (Number.isFinite(expiryTime)) {
+          setSeconds(Math.max(0, Math.ceil((expiryTime - Date.now()) / 1000)));
+          return;
+        }
+      }
+
+      setSeconds((value) => Math.max(0, value - 1));
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, [otpExpiresAt]);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -38,7 +52,8 @@ export default function VerifyOTP() {
   const resend = async () => {
     setError("");
     try {
-      await forgotPassword(email);
+      const result = await forgotPassword(email);
+      setOtpExpiresAt(result.expiresAt || null);
       setSeconds(90);
       setOtp("");
     } catch (resendError) {
