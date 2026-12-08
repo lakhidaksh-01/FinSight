@@ -1,36 +1,25 @@
-import nodemailer from "nodemailer";
-const smtpPort = Number(process.env.SMTP_PORT);
 const emailConfigured = Boolean(
-  process.env.SMTP_HOST &&
-  Number.isInteger(smtpPort) &&
-  smtpPort > 0 &&
-  smtpPort <= 65535 &&
-  process.env.SMTP_USER &&
-  process.env.SMTP_PASSWORD &&
-  process.env.SMTP_FROM
+  process.env.BREVO_API_KEY && process.env.SMTP_FROM
 );
-
-const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST,
-  port: smtpPort,
-  secure: process.env.SMTP_PORT === "465",
-  auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASSWORD
-  }
-});
 
 export const sendPasswordResetOtp = async (email, otp) => {
   if (!emailConfigured) {
     throw new Error("Password reset email delivery is not configured");
   }
 
-  await transporter.sendMail({
-    from: `"FinSight" <${process.env.SMTP_FROM}>`,
-    to: email,
-    subject: "FinSight Password Reset OTP",
-    text: `Your FinSight password reset OTP is ${otp}. It will expire in 90 seconds.`,
-    html: `
+  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      "api-key": process.env.BREVO_API_KEY,
+      "Content-Type": "application/json",
+      accept: "application/json"
+    },
+    body: JSON.stringify({
+      sender: { name: "FinSight", email: process.env.SMTP_FROM },
+      to: [{ email }],
+      subject: "FinSight Password Reset OTP",
+      textContent: `Your FinSight password reset OTP is ${otp}. It will expire in 90 seconds.`,
+      htmlContent: `
       <div style="font-family: Arial, sans-serif; max-width: 500px; margin: auto;">
         <h2>FinSight Password Reset</h2>
 
@@ -50,5 +39,13 @@ export const sendPasswordResetOtp = async (email, otp) => {
         </p>
       </div>
     `
+    }),
+    signal: AbortSignal.timeout(10000)
   });
+
+  if (!response.ok) {
+    throw new Error(
+      `Brevo email failed (${response.status}): ${await response.text()}`
+    );
+  }
 };
