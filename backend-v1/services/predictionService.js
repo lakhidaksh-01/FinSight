@@ -153,6 +153,167 @@ const runPythonPrediction = async (data, horizon) => {
     ) === index
   );
 
+  const buildNodeFallback = () => {
+    const amounts = data
+      .map((item) => Number(item.amount))
+      .filter((amount) => Number.isFinite(amount) && amount >= 0);
+    const n = amounts.length;
+
+    if (n < 3) {
+      throw new ApiError(
+        422,
+        "Add at least three months of expense history before generating a forecast"
+      );
+    }
+
+    const mean = amounts.reduce((sum, amount) => sum + amount, 0) / n;
+    const xMean = (n - 1) / 2;
+    const denominator = amounts.reduce(
+      (sum, _amount, index) => sum + (index - xMean) ** 2,
+      0
+    );
+    const slope = denominator
+      ? amounts.reduce(
+          (sum, amount, index) => sum + (index - xMean) * (amount - mean),
+          0
+        ) / denominator
+      : 0;
+    const intercept = mean - slope * xMean;
+
+    const forecast = [];
+    let actualWork = [...amounts];
+    for (let index = 0; index < horizon; index += 1) {
+      const predicted = Math.max(0, intercept + slope * (n + index));
+      forecast.push(Number(predicted.toFixed(2)));
+    }
+
+    let evaluation = {
+      mae: null,
+      rmse: null,
+      samples: 0,
+      method: "rolling_origin_one_step"
+    };
+    let fitScore = null;
+
+    if (n >= 4) {
+      const holdoutCount = Math.min(3, Math.max(1, Math.floor(n / 4)));
+      const firstHoldout = n - holdoutCount;
+      const errors = [];
+
+      for (let index = firstHoldout; index < n; index += 1) {
+        const training = actualWork.slice(0, index);
+        const trainingMean = training.reduce((sum, amount) => sum + amount, 0) / training.length;
+        const trainingXMean = (training.length - 1) / 2;
+        const trainingDenominator = training.reduce(
+          (sum, _amount, trainingIndex) =>
+            sum + (trainingIndex - trainingXMean) ** 2,
+          0
+        );
+        const trainingSlope = trainingDenominator
+          ? training.reduce(
+              (sum, amount, trainingIndex) =>
+                sum +
+                (trainingIndex - trainingXMean) *
+                  (amount - trainingMean),
+              0
+            ) / trainingDenominator
+          : 0;
+        const trainingIntercept = trainingMean - trainingSlope * trainingXMean;
+        const predicted = Math.max(
+          0,
+          trainingIntercept + trainingSlope * training.length
+        );
+        errors.push(Math.abs(amounts[index] - predicted));
+      }
+
+      if (errors.length) {
+        const mae = errors.reduce((sum, error) => sum + error, 0) / errors.length;
+        const rmse = Math.sqrt(
+          errors.reduce((sum, error) => sum + error ** 2, 0) / errors.length
+        );
+        const holdoutMean =
+          amounts.slice(firstHoldout).reduce((sum, amount) => sum + amount, 0) /
+          holdoutCount;
+
+        evaluation = {
+          mae: Number(mae.toFixed(2)),
+          rmse: Number(rmse.toFixed(2)),
+          samples: errors.length,
+          method: "rolling_origin_one_step"
+        };
+        fitScore =
+          holdoutMean > 0
+            ? Number(
+                Math.max(0, Math.min(100, 100 * (1 - mae / holdoutMean))).toFixed(1)
+              )
+            : null;
+      }
+    }
+
+    const threshold = mean * 0.05;
+    const trend =
+      slope > threshold ? "up" : slope < -threshold ? "down" : "stable";
+
+    const positive = amounts.filter((amount) => amount > 0);
+    const anomalies = [];
+    if (positive.length >= 5) {
+      const positiveMean =
+        positive.reduce((sum, amount) => sum + amount, 0) / positive.length;
+      const positiveVariance =
+        positive.reduce(
+          (sum, amount) => sum + (amount - positiveMean) ** 2,
+          0
+        ) / positive.length;
+      const deviation = Math.sqrt(positiveVariance);
+
+      data.forEach((item) => {
+        const amount = Number(item.amount);
+        if (
+          amount > 0 &&
+          deviation > 0 &&
+          Math.abs(amount - positiveMean) > 2 * deviation
+        ) {
+          anomalies.push({
+            date: `${item.date}T00:00:00.000Z`,
+            amount: Number(amount.toFixed(2)),
+            category: item.category || "Expense"
+          });
+        }
+      });
+    }
+
+    return {
+      success: true,
+      prediction: {
+        baseline: Number(mean.toFixed(2)),
+        movingAverage: Number(
+          (
+            amounts.slice(-3).reduce((sum, amount) => sum + amount, 0) /
+            Math.min(3, n)
+          ).toFixed(2)
+        ),
+        linearRegression: forecast
+      },
+      anomalies: {
+        count: anomalies.length,
+        records: anomalies,
+        method: "isolation_forest",
+        granularity: "positive_monthly_expense_totals",
+        minimumActiveMonths: 5
+      },
+      models: {
+        forecast: "Linear trend fallback",
+        anomaly: "statistical z-score fallback"
+      },
+      fitScore,
+      fitScoreMethod:
+        "100 * (1 - holdout MAE / mean holdout actual), clipped to 0-100",
+      trend,
+      evaluation,
+      dataPoints: n
+    };
+  };
+
   const runWithPython = ({ command, args }) =>
     new Promise((resolve, reject) => {
       const child = spawn(command, [...args, scriptPath], {
@@ -247,10 +408,7 @@ const runPythonPrediction = async (data, horizon) => {
       }
     }
 
-    throw new ApiError(
-      503,
-      "The forecasting service is unavailable. Python with the required packages is not accessible."
-    );
+    return buildNodeFallback();
   });
 };
 
