@@ -30,7 +30,7 @@ function ModelInfo({
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">Forecast model</p>
             <h3 className="mt-1 font-semibold tracking-tight text-[var(--text-primary)]">{modelName || "Model metadata unavailable"}</h3>
-            <p className="mt-1 text-sm text-[var(--text-muted)]">Identifier reported by the Python service</p>
+            <p className="mt-1 text-sm text-[var(--text-muted)]">Algorithm used to estimate future spending</p>
           </div>
         </div>
 

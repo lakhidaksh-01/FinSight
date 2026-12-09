@@ -31,7 +31,6 @@ export default function Predictions() {
     fitScoreMethod,
     evaluation,
     anomalyModel,
-    anomalyGranularity,
     anomalyMinimumMonths,
     trend,
     insufficientData,
@@ -48,6 +47,11 @@ export default function Predictions() {
   const [selected, setSelected] = useState(null);
   const trendIcon =
     trend === "up" ? TrendingUp : trend === "down" ? TrendingDown : Activity;
+  const anomalyMethodLabel = anomalyModel?.toLowerCase().includes("isolationforest")
+    ? "Isolation Forest"
+    : anomalyModel?.toLowerCase().includes("fallback")
+      ? "Statistical fallback (not Isolation Forest)"
+      : anomalyModel || "Not available";
 
   const save = async () => {
     try {
@@ -181,48 +185,63 @@ export default function Predictions() {
           </select>
         </div>
         <p className="ml-auto max-w-sm text-xs leading-5 text-[var(--text-muted)]">
-          {anomalyModel || "Anomaly detection"} checks{" "}
-          {anomalyGranularity === "positive_monthly_expense_totals"
-            ? "positive monthly expense totals"
-            : "monthly expense totals"},
-          not individual transactions.
-          {anomalyMinimumMonths
-            ? ` At least ${anomalyMinimumMonths} active months are needed to report outliers.`
-            : ""}
-          Forecasts use your recorded monthly expense totals and are estimates, not financial advice.
+          Forecasts estimate future monthly spending from your recorded expenses.
+          They are estimates, not guaranteed outcomes or financial advice.
         </p>
       </div>
 
-      {anomalyCount > 0 && (
-        <section
-          aria-label="Unusual monthly expense totals"
-          className="rounded-3xl border border-[var(--warning)]/25 bg-[var(--warning-soft)] p-4 shadow-[var(--shadow-sm)] sm:p-5"
-        >
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="font-semibold tracking-tight text-[var(--text-primary)]">
-              Unusual monthly totals
-            </h2>
-            <span className="text-xs text-[var(--text-muted)]">
-              {anomalyModel || "Anomaly detector"} · {anomalyCount} month{anomalyCount === 1 ? "" : "s"} flagged
-            </span>
-          </div>
-          <ul className="mt-3 divide-y divide-[var(--border-subtle)]">
-            {anomalies.map((anomaly) => (
-              <li
-                key={`${anomaly.date}-${anomaly.amount}`}
-                className="flex items-center justify-between gap-4 py-2 text-sm"
-              >
-                <span className="text-[var(--text-secondary)]">
-                  {formatMonthYear(anomaly.date)}
-                </span>
-                <span className="font-semibold text-[var(--text-primary)] numeric">
-                  {formatCurrency(anomaly.amount)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <section
+        aria-label="Monthly spending anomaly check"
+        className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface)] p-4 shadow-[var(--shadow-sm)] sm:p-5"
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-semibold tracking-tight text-[var(--text-primary)]">
+            Monthly spending check
+          </h2>
+          <span className="text-xs font-medium text-[var(--text-secondary)]">
+            Method: {anomalyMethodLabel}
+          </span>
+        </div>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--text-muted)]">
+          An anomaly is a month whose total spending is unusually different
+          from your other months. This checks monthly totals, not individual
+          purchases; a flag is a prompt to review, not proof of a problem.
+          {anomalyMinimumMonths
+            ? ` The detector needs at least ${anomalyMinimumMonths} months with spending to check for unusual patterns.`
+            : ""}
+        </p>
+        {!latest && !loading ? (
+          <p className="mt-3 rounded-xl bg-[var(--surface-raised)] px-3 py-2 text-sm text-[var(--text-secondary)]">
+            Generate a forecast to check your spending history for unusual months.
+          </p>
+        ) : anomalyCount > 0 ? (
+          <>
+            <p className="mt-3 text-sm font-medium text-[var(--warning)]">
+              {anomalyCount} unusual month{anomalyCount === 1 ? "" : "s"} to review
+            </p>
+            <ul className="mt-2 divide-y divide-[var(--border-subtle)]">
+              {anomalies.map((anomaly) => (
+                <li
+                  key={`${anomaly.date}-${anomaly.amount}`}
+                  className="flex items-center justify-between gap-4 py-2 text-sm"
+                >
+                  <span className="text-[var(--text-secondary)]">
+                    {formatMonthYear(anomaly.date)}
+                  </span>
+                  <span className="font-semibold text-[var(--text-primary)] numeric">
+                    {formatCurrency(anomaly.amount)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p className="mt-3 rounded-xl bg-[var(--surface-raised)] px-3 py-2 text-sm text-[var(--text-secondary)]">
+            No unusual months were flagged in this check. That does not
+            necessarily mean every month had typical spending.
+          </p>
+        )}
+      </section>
 
       <PredictionChart
         data={chartSeries}
