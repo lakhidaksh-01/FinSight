@@ -137,84 +137,121 @@ const isValidPythonResult = (result, horizon) => {
 };
 
 const runPythonPrediction = async (data, horizon) => {
-  const python = process.env.PYTHON_PATH || "python";
   const scriptPath = path.resolve(__dirname, "../ml/predict.py");
+  const configuredPython = process.env.PYTHON_PATH?.trim();
+  const pythonCandidates = [
+    configuredPython ? { command: configuredPython, args: [] } : null,
+    { command: "python", args: [] },
+    { command: "python3", args: [] },
+    process.platform === "win32"
+      ? { command: "py", args: ["-3"] }
+      : null,
+  ].filter(Boolean).filter((candidate, index, candidates) =>
+    candidates.findIndex((item) =>
+      item.command === candidate.command &&
+      item.args.join(" ") === candidate.args.join(" ")
+    ) === index
+  );
 
-  return await withPythonCapacity(() => new Promise((resolve, reject) => {
-    const child = spawn(python, [scriptPath], {
-      cwd: path.resolve(__dirname, "../ml"),
-      env: process.env,
-      windowsHide: true
-    });
+  const runWithPython = ({ command, args }) =>
+    new Promise((resolve, reject) => {
+      const child = spawn(command, [...args, scriptPath], {
+        cwd: path.resolve(__dirname, "../ml"),
+        env: process.env,
+        windowsHide: true
+      });
 
-    let stdout = "";
-    let stderr = "";
-    let settled = false;
-    const timer = setTimeout(() => {
-      if (!settled) {
+      let stdout = "";
+      let stderr = "";
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          child.kill();
+          reject(new ApiError(503, "The forecasting service timed out"));
+        }
+      }, 30000);
+
+      child.stdout.setEncoding("utf8");
+      child.stderr.setEncoding("utf8");
+      child.stdout.on("data", (chunk) => {
+        stdout += chunk;
+      });
+      child.stderr.on("data", (chunk) => {
+        stderr += chunk;
+      });
+      child.on("error", (error) => {
+        clearTimeout(timer);
+        if (!settled) {
+          settled = true;
+          reject(Object.assign(error, { code: "PYTHON_NOT_FOUND" }));
+        }
+      });
+      child.on("close", (code) => {
+        clearTimeout(timer);
+        if (settled) {
+          return;
+        }
         settled = true;
-        child.kill();
-        reject(new ApiError(503, "The forecasting service timed out"));
-      }
-    }, 30000);
 
-    child.stdout.setEncoding("utf8");
-    child.stderr.setEncoding("utf8");
-    child.stdout.on("data", (chunk) => {
-      stdout += chunk;
-    });
-    child.stderr.on("data", (chunk) => {
-      stderr += chunk;
-    });
-    child.on("error", (error) => {
-      clearTimeout(timer);
-      if (!settled) {
-        settled = true;
-        reject(new ApiError(503, "The forecasting service is unavailable"));
-      }
-    });
-    child.on("close", (code) => {
-      clearTimeout(timer);
-      if (settled) {
-        return;
-      }
-      settled = true;
-
-      if (code !== 0) {
-        reject(new ApiError(503, "The forecasting service is unavailable"));
-        return;
-      }
-
-      try {
-        const response = JSON.parse(stdout.trim());
-
-        if (!response.success) {
-          reject(new ApiError(
-            422,
-            response.message || "Not enough financial data"
-          ));
+        if (code !== 0) {
+          const detail = stderr.trim();
+          reject(Object.assign(new Error(detail || "Python forecast process failed"), {
+            code: "PYTHON_PROCESS_FAILED"
+          }));
           return;
         }
 
-        if (!isValidPythonResult(response, horizon)) {
+        try {
+          const response = JSON.parse(stdout.trim());
+
+          if (!response.success) {
+            reject(new ApiError(
+              422,
+              response.message || "Not enough financial data"
+            ));
+            return;
+          }
+
+          if (!isValidPythonResult(response, horizon)) {
+            reject(new ApiError(
+              503,
+              "The forecasting service returned incomplete or invalid model results"
+            ));
+            return;
+          }
+
+          resolve(response);
+        } catch (error) {
           reject(new ApiError(
             503,
-            "The forecasting service returned incomplete or invalid model results"
+            "The forecasting service returned an invalid response"
           ));
-          return;
         }
+      });
 
-        resolve(response);
-      } catch (error) {
-        reject(new ApiError(
-          503,
-          "The forecasting service returned an invalid response"
-        ));
-      }
+      child.stdin.end(JSON.stringify({ data, horizon }));
     });
 
-    child.stdin.end(JSON.stringify({ data, horizon }));
-  }));
+  return await withPythonCapacity(async () => {
+    for (const candidate of pythonCandidates) {
+      try {
+        return await runWithPython(candidate);
+      } catch (error) {
+        if (
+          error?.code !== "PYTHON_NOT_FOUND" &&
+          error?.code !== "PYTHON_PROCESS_FAILED"
+        ) {
+          throw error;
+        }
+      }
+    }
+
+    throw new ApiError(
+      503,
+      "The forecasting service is unavailable. Python with the required packages is not accessible."
+    );
+  });
 };
 
 // Create prediction

@@ -29,6 +29,7 @@ import PageHeader from "../../components/layout/PageHeader";
 import { useAnalytics } from "../../hooks/useAnalytics";
 import { useAuth } from "../../hooks/useAuth";
 import { usePaytmStatementImport } from "../../hooks/usePaytmStatementImport";
+import { ANALYTICS_PERIODS } from "../../constants/app";
 import { buildTransactionFeed } from "../../utils/calculations";
 import { formatCurrency } from "../../utils/formatCurrency";
 import { formatDate } from "../../utils/formatDate";
@@ -39,6 +40,8 @@ export default function Dashboard() {
     loading,
     error,
     refresh,
+    months,
+    setMonths,
     summary,
     series,
     budgets,
@@ -55,6 +58,7 @@ export default function Dashboard() {
   const [importOpen, setImportOpen] = useState(false);
   const [importRows, setImportRows] = useState([]);
   const [importError, setImportError] = useState("");
+  const [period, setPeriod] = useState(String(months));
   const { importing, importTransactions } =
     usePaytmStatementImport(refresh);
 
@@ -166,13 +170,42 @@ export default function Dashboard() {
         title={`Financial overview${user?.name ? `, ${user.name.split(" ")[0]}` : ""}`}
         description={`A current view of your money · ${periodLabel}`}
         action={
-          <Button
-            variant="outline"
-            icon={FileSpreadsheet}
-            onClick={selectStatement}
-          >
-            Import Paytm Excel
-          </Button>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <div
+              role="group"
+              aria-label="Dashboard period"
+              className="flex items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-1"
+            >
+              {ANALYTICS_PERIODS.map((item) => {
+                const active = period === String(item.value);
+                return (
+                  <button
+                    key={item.value}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setPeriod(String(item.value));
+                      setMonths(item.value);
+                    }}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      active
+                        ? "bg-[var(--accent)] text-[var(--text-on-accent)]"
+                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    {item.label.replace("Last ", "")}
+                  </button>
+                );
+              })}
+            </div>
+            <Button
+              variant="outline"
+              icon={FileSpreadsheet}
+              onClick={selectStatement}
+            >
+              Import Paytm Excel
+            </Button>
+          </div>
         }
       />
       <input
