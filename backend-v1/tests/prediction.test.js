@@ -64,7 +64,9 @@ describe("Prediction API", () => {
         fitScoreMethod: expect.stringContaining("holdout MAE"),
         anomalyMethod: "isolation_forest",
         anomalyModel: "scikit-learn IsolationForest",
-        anomalyGranularity: "positive_monthly_expense_totals",
+        anomalyGranularity: expect.stringMatching(
+          /^(expense_transactions|positive_monthly_expense_totals)$/
+        ),
         anomalyMinimumMonths: 3,
         evaluation: expect.objectContaining({
           method: "rolling_origin_one_step",

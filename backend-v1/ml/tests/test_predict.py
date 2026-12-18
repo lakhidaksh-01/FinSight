@@ -114,6 +114,31 @@ class PredictionEvaluationTests(unittest.TestCase):
         self.assertEqual(result["trend"], "up")
         self.assertEqual(result["anomalies"]["count"], 0)
 
+    def test_isolation_forest_flags_unusual_individual_expense_across_three_months(self):
+        monthly_data = [
+            {"date": "2026-10-01", "amount": 5300, "category": "Expense"},
+            {"date": "2026-11-01", "amount": 7900, "category": "Expense"},
+            {"date": "2026-12-01", "amount": 7051, "category": "Expense"},
+        ]
+        transactions = [
+            {"date": "2026-10-05", "amount": 400, "category": "Food"},
+            {"date": "2026-10-12", "amount": 600, "category": "Transport"},
+            {"date": "2026-10-20", "amount": 800, "category": "Bills"},
+            {"date": "2026-11-03", "amount": 500, "category": "Food"},
+            {"date": "2026-11-15", "amount": 700, "category": "Shopping"},
+            {"date": "2026-11-22", "amount": 450, "category": "Transport"},
+            {"date": "2026-12-02", "amount": 350, "category": "Food"},
+            {"date": "2026-12-10", "amount": 500, "category": "Transport"},
+            {"date": "2026-12-18", "amount": 5000, "category": "Medical"},
+        ]
+
+        result = run_prediction(monthly_data, horizon=3, transactions=transactions)
+
+        self.assertEqual(result["anomalies"]["granularity"], "expense_transactions")
+        self.assertEqual(result["anomalies"]["count"], 1)
+        self.assertEqual(result["anomalies"]["records"][0]["amount"], 5000.0)
+        self.assertEqual(result["anomalies"]["records"][0]["category"], "Medical")
+
     def test_fit_score_uses_unrounded_holdout_error(self):
         data = pd.DataFrame({
             "date": pd.date_range("2026-01-01", periods=4, freq="MS"),

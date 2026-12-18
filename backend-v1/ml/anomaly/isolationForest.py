@@ -3,8 +3,8 @@ import pandas as pd
 from sklearn.ensemble import IsolationForest
 
 MIN_ACTIVE_MONTHS = 3
-MIN_RELATIVE_DEVIATION = 0.30
-MIN_MODIFIED_Z_SCORE = 2.0
+MIN_RELATIVE_DEVIATION = 0.50
+MIN_MODIFIED_Z_SCORE = 3.0
 
 
 def detect_anomalies(

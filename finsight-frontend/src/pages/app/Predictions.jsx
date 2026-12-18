@@ -17,7 +17,7 @@ import PageHeader from "../../components/layout/PageHeader";
 import Breadcrumbs from "../../components/layout/Breadcrumbs";
 import { usePredictions } from "../../hooks/usePredictions";
 import { formatCurrency } from "../../utils/formatCurrency";
-import { formatMonthYear } from "../../utils/formatDate";
+import { formatDate, formatMonthYear } from "../../utils/formatDate";
 
 export default function Predictions() {
   const {
@@ -31,6 +31,7 @@ export default function Predictions() {
     fitScoreMethod,
     evaluation,
     anomalyModel,
+    anomalyGranularity,
     anomalyMinimumMonths,
     trend,
     insufficientData,
@@ -196,41 +197,55 @@ export default function Predictions() {
       >
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-semibold tracking-tight text-[var(--text-primary)]">
-            Monthly spending check
+            Unusual spending check
           </h2>
           <span className="text-xs font-medium text-[var(--text-secondary)]">
             Method: {anomalyMethodLabel}
           </span>
         </div>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--text-muted)]">
-          Checks your monthly spending totals to spot months that were unusually
-          high or low compared to your normal pattern.
-          {` Requires at least ${anomalyMinimumMonths || 3} months with recorded expenses.`}
+          Checks your expenses across at least {anomalyMinimumMonths || 3} months
+          to spot spending that is unusually high or low compared to your normal
+          pattern.
         </p>
         {!latest && !loading ? (
           <p className="mt-3 rounded-xl bg-[var(--surface-raised)] px-3 py-2 text-sm text-[var(--text-secondary)]">
-            Generate a forecast to check your spending history for unusual months.
+            Generate a forecast to check your spending history for unusual expenses.
           </p>
         ) : anomalyCount > 0 ? (
           <>
             <p className="mt-3 text-sm font-medium text-[var(--warning)]">
-              {anomalyCount} unusual month{anomalyCount === 1 ? "" : "s"} to review
+              {anomalyCount} unusual {anomalyGranularity === "expense_transactions" ? "expense" : "month"}{anomalyCount === 1 ? "" : "s"} to review
             </p>
             <ul className="mt-2 divide-y divide-[var(--border-subtle)]">
-              {anomalies.map((anomaly) => (
+              {anomalies.map((anomaly, index) => (
                 <li
-                  key={`${anomaly.date}-${anomaly.amount}`}
+                  key={`${anomaly.date}-${anomaly.amount}-${index}`}
                   className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
                 >
                   <div>
-                    <span className="font-medium text-[var(--text-primary)]">
-                      {formatMonthYear(anomaly.date)}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {anomaly.category && anomaly.category !== "Expense" && (
+                        <span className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-raised)] px-2 py-0.5 text-xs font-medium text-[var(--text-primary)]">
+                          {anomaly.category}
+                        </span>
+                      )}
+                      <span className="font-medium text-[var(--text-primary)]">
+                        {anomalyGranularity === "expense_transactions"
+                          ? formatDate(anomaly.date)
+                          : formatMonthYear(anomaly.date)}
+                      </span>
+                      {anomaly.description && (
+                        <span className="text-xs text-[var(--text-muted)]">
+                          ({anomaly.description})
+                        </span>
+                      )}
+                    </div>
                     {anomaly.deviationPercent != null && (
-                      <p className="text-xs text-[var(--text-muted)]">
+                      <p className="mt-0.5 text-xs text-[var(--text-muted)]">
                         {anomaly.deviationPercent > 0
-                          ? `${anomaly.deviationPercent}% higher than your typical ${formatCurrency(anomaly.typicalAmount || 0)}/month`
-                          : `${Math.abs(anomaly.deviationPercent)}% lower than your typical ${formatCurrency(anomaly.typicalAmount || 0)}/month`}
+                          ? `${anomaly.deviationPercent}% higher than your typical ${formatCurrency(anomaly.typicalAmount || 0)}`
+                          : `${Math.abs(anomaly.deviationPercent)}% lower than your typical ${formatCurrency(anomaly.typicalAmount || 0)}`}
                       </p>
                     )}
                   </div>
@@ -243,7 +258,7 @@ export default function Predictions() {
           </>
         ) : (
           <p className="mt-3 rounded-xl bg-[var(--surface-raised)] px-3 py-2 text-sm text-[var(--text-secondary)]">
-            No unusual spending months detected — your monthly totals are within your normal range.
+            No unusual spending detected — your expenses are within your normal range.
           </p>
         )}
       </section>

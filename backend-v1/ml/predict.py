@@ -67,7 +67,7 @@ def evaluate_forecast(data, features):
     return evaluation, fit_score
 
 
-def run_prediction(data, horizon=3):
+def run_prediction(data, horizon=3, transactions=None):
     """
     Main FinSight ML pipeline.
     """
@@ -142,8 +142,20 @@ def run_prediction(data, horizon=3):
 
     evaluation, fit_score = evaluate_forecast(forecast_data, features)
 
+    prepared_transactions = prepare_data(transactions) if transactions else pd.DataFrame()
+    use_transactions = (
+        not prepared_transactions.empty
+        and (prepared_transactions["amount"] > 0).sum() >= 5
+    )
+    anomaly_input = prepared_transactions if use_transactions else prepared_data
+    anomaly_granularity = (
+        "expense_transactions"
+        if use_transactions
+        else "positive_monthly_expense_totals"
+    )
+
     anomaly_data = detect_anomalies(
-        prepared_data
+        anomaly_input
     )
 
     anomaly_count = int(
@@ -157,6 +169,8 @@ def run_prediction(data, horizon=3):
             "amount": round(float(row["amount"]), 2),
             "category": str(row["category"]),
         }
+        if "description" in row and pd.notna(row["description"]) and str(row["description"]).strip():
+            record["description"] = str(row["description"]).strip()
         if pd.notna(row.get("typicalAmount")):
             record["typicalAmount"] = round(float(row["typicalAmount"]), 2)
         if pd.notna(row.get("deviationPercent")):
@@ -180,7 +194,7 @@ def run_prediction(data, horizon=3):
             "count": anomaly_count,
             "records": anomaly_records,
             "method": "isolation_forest",
-            "granularity": "positive_monthly_expense_totals",
+            "granularity": anomaly_granularity,
             "minimumActiveMonths": MIN_ACTIVE_MONTHS
         },
         "models": {
@@ -209,11 +223,13 @@ def main():
         if isinstance(data, dict):
             records = data.get("data", [])
             horizon = data.get("horizon", 3)
+            transactions = data.get("transactions")
         else:
             records = data
             horizon = 3
+            transactions = None
 
-        result = run_prediction(records, horizon)
+        result = run_prediction(records, horizon, transactions=transactions)
 
         print(
             json.dumps(

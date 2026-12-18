@@ -117,7 +117,7 @@ const isValidPythonResult = (result, horizon) => {
     result.models?.forecast === "scikit-learn LinearRegression" &&
     result.models?.anomaly === "scikit-learn IsolationForest" &&
     anomalies?.method === "isolation_forest" &&
-    anomalies?.granularity === "positive_monthly_expense_totals" &&
+    ["expense_transactions", "positive_monthly_expense_totals"].includes(anomalies?.granularity) &&
     anomalies.minimumActiveMonths === 3 &&
     Number.isInteger(anomalies.count) &&
     Array.isArray(anomalies.records) &&
@@ -136,7 +136,7 @@ const isValidPythonResult = (result, horizon) => {
   );
 };
 
-const runPythonPrediction = async (data, horizon) => {
+const runPythonPrediction = async (data, horizon, transactions = []) => {
   const scriptPath = path.resolve(__dirname, "../ml/predict.py");
   const configuredPython = process.env.PYTHON_PATH?.trim();
   const pythonCandidates = [
@@ -230,7 +230,7 @@ const runPythonPrediction = async (data, horizon) => {
         }
       });
 
-      child.stdin.end(JSON.stringify({ data, horizon }));
+      child.stdin.end(JSON.stringify({ data, horizon, transactions }));
     });
 
   return await withPythonCapacity(async () => {
@@ -314,7 +314,7 @@ export const generatePredictions = async (
   const expenses = await Expense.find({
     user: userId,
     date: { $gte: startDate }
-  }).select("date amount").lean();
+  }).select("date amount category description").lean();
 
   const monthlyData = buildMonthlyExpenseData(
     expenses,
@@ -331,7 +331,14 @@ export const generatePredictions = async (
     );
   }
 
-  const result = await runPythonPrediction(monthlyData, normalizedHorizon);
+  const transactions = expenses.map((expense) => ({
+    date: new Date(expense.date).toISOString(),
+    amount: Number(expense.amount || 0),
+    category: expense.category || "Other",
+    description: expense.description || ""
+  }));
+
+  const result = await runPythonPrediction(monthlyData, normalizedHorizon, transactions);
 
   const forecastValues = result.prediction.linearRegression;
   const runId = randomUUID();
