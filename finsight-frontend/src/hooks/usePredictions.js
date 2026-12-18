@@ -59,12 +59,28 @@ export function usePredictions(options = {}) {
     setLoading(true);
     setError(null);
 
-    Promise.all([
-      expenseService.getExpenses({}),
-      incomeService.getIncomes({}),
-      predictionService.getPredictions({ type: "expense_forecast" }),
-    ])
-      .then(([expenses, incomes, predictions]) => {
+    const loadInitial = async () => {
+      try {
+        let result;
+        try {
+          result = await Promise.all([
+            expenseService.getExpenses({}),
+            incomeService.getIncomes({}),
+            predictionService.getPredictions({ type: "expense_forecast" }),
+          ]);
+        } catch (firstError) {
+          if (!active || firstError?.status === 401 || firstError?.status === 403) {
+            throw firstError;
+          }
+          await new Promise((resolve) => setTimeout(resolve, 2000));
+          result = await Promise.all([
+            expenseService.getExpenses({}),
+            incomeService.getIncomes({}),
+            predictionService.getPredictions({ type: "expense_forecast" }),
+          ]);
+        }
+
+        const [expenses, incomes, predictions] = result;
         if (!active) {
           return;
         }
@@ -84,19 +100,20 @@ export function usePredictions(options = {}) {
           : [];
         setAnomalies(savedAnomalies);
         setAnomalyCount(savedAnomalies.length);
-      })
-      .catch((loadError) => {
+      } catch (loadError) {
         if (!active) {
           return;
         }
 
         setError(loadError?.message || "Unable to load your history right now.");
-      })
-      .finally(() => {
+      } finally {
         if (active) {
           setLoading(false);
         }
-      });
+      }
+    };
+
+    loadInitial();
 
     return () => {
       active = false;

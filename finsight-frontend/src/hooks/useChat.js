@@ -74,7 +74,29 @@ export function useChat() {
       try {
         setLoading(true);
         setError(null);
-        const response = await chatService.startSession(finSightJwt);
+        let response;
+        let lastError;
+
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          try {
+            response = await chatService.startSession(finSightJwt);
+            lastError = null;
+            break;
+          } catch (attemptError) {
+            lastError = attemptError;
+            const status = attemptError?.response?.status;
+            const isAuthFailure = status === 401 || status === 403;
+            if (!active || isAuthFailure || attempt === 2) {
+              break;
+            }
+            await new Promise((resolve) => setTimeout(resolve, 2500));
+          }
+        }
+
+        if (lastError) {
+          throw lastError;
+        }
+
         const data = response?.data || response;
         const token = data?.chatToken;
 
