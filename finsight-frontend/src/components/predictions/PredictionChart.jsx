@@ -17,7 +17,7 @@ import { formatCurrency } from "../../utils/formatCurrency";
  * ---------------
  * Historical vs predicted spending areas.
  */
-function PredictionChart({ data = [], title = "Prediction Forecast", description = "Compare historical values with predicted values." }) {
+function PredictionChart({ data = [], title = "Spending forecast", description = "Compare your past monthly spending with projected future months." }) {
   const shouldReduceMotion = useReducedMotion();
   return (
     <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)] sm:p-6">
@@ -53,12 +53,17 @@ function PredictionChart({ data = [], title = "Prediction Forecast", description
 
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-subtle)" />
               <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: "var(--text-muted)", fontSize: 12 }} />
-              <YAxis axisLine={false} tickLine={false} tick={{ fill: "var(--text-muted)", fontSize: 12 }} tickFormatter={(value) => formatCurrency(value)} />
+              <YAxis axisLine={false} tickLine={false} width={76} tick={{ fill: "var(--text-muted)", fontSize: 12 }} tickFormatter={(value) => formatCurrency(value)} />
 
               <Tooltip
-                formatter={(value, name) => [formatCurrency(value), name === "historical" ? "Historical" : "Predicted"]}
+                formatter={(value, name, item) => [
+                  formatCurrency(value),
+                  item?.dataKey === "historical" || name === "Actual spending"
+                    ? "Actual spending"
+                    : "Projected spending",
+                ]}
                 contentStyle={{
-                  borderRadius: "12px",
+                  borderRadius: "14px",
                   border: "1px solid var(--border-subtle)",
                   boxShadow: "var(--shadow-lg)",
                   background: "var(--surface-elevated)",
@@ -71,7 +76,7 @@ function PredictionChart({ data = [], title = "Prediction Forecast", description
               <Area
                 type="monotone"
                 dataKey="historical"
-                name="Historical"
+                name="Actual spending"
                 stroke="var(--chart-1)"
                 strokeWidth={2.5}
                 fill="url(#predictionHistorical)"
@@ -82,7 +87,7 @@ function PredictionChart({ data = [], title = "Prediction Forecast", description
               <Area
                 type="monotone"
                 dataKey="predicted"
-                name="Predicted"
+                name="Projected spending"
                 stroke="var(--chart-6)"
                 strokeWidth={2.5}
                 strokeDasharray="6 4"
