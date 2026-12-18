@@ -65,7 +65,7 @@ describe("Prediction API", () => {
         anomalyMethod: "isolation_forest",
         anomalyModel: "scikit-learn IsolationForest",
         anomalyGranularity: "positive_monthly_expense_totals",
-        anomalyMinimumMonths: 5,
+        anomalyMinimumMonths: 3,
         evaluation: expect.objectContaining({
           method: "rolling_origin_one_step",
           samples: expect.any(Number)

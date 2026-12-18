@@ -63,7 +63,7 @@ class PredictionEvaluationTests(unittest.TestCase):
             result["anomalies"]["granularity"],
             "positive_monthly_expense_totals",
         )
-        self.assertEqual(result["anomalies"]["minimumActiveMonths"], 5)
+        self.assertEqual(result["anomalies"]["minimumActiveMonths"], 3)
 
     def test_isolation_forest_ignores_empty_months_and_flags_extreme_active_month(self):
         frame = pd.DataFrame({
@@ -78,11 +78,41 @@ class PredictionEvaluationTests(unittest.TestCase):
         )
 
     def test_isolation_forest_does_not_force_an_anomaly_for_small_or_flat_history(self):
-        small = detect_anomalies(pd.DataFrame({"amount": [0, 100, 120, 115, 10000]}))
+        small = detect_anomalies(pd.DataFrame({"amount": [0, 0, 100, 120]}))
         flat = detect_anomalies(pd.DataFrame({"amount": [100, 100, 100, 100, 100]}))
+        smooth = detect_anomalies(pd.DataFrame({"amount": [13000, 13500, 14000, 14500, 15000, 15500]}))
 
         self.assertFalse(small["anomaly"].any())
         self.assertFalse(flat["anomaly"].any())
+        self.assertFalse(smooth["anomaly"].any())
+
+    def test_isolation_forest_flags_extreme_month_with_three_active_months(self):
+        frame = pd.DataFrame({
+            "amount": [10000, 10500, 28000],
+        })
+
+        result = detect_anomalies(frame)
+
+        self.assertEqual(
+            result.loc[result["anomaly"], "amount"].tolist(),
+            [28000],
+        )
+
+    def test_linear_regression_forecasts_clean_trend_without_overfitting(self):
+        data = [
+            {
+                "date": f"2026-{month:02d}-01",
+                "amount": 13000 + (month - 6) * 500,
+                "category": "Expense",
+            }
+            for month in range(6, 12)
+        ]
+
+        result = run_prediction(data, horizon=3)
+
+        self.assertEqual(result["prediction"]["linearRegression"], [16000.0, 16500.0, 17000.0])
+        self.assertEqual(result["trend"], "up")
+        self.assertEqual(result["anomalies"]["count"], 0)
 
     def test_fit_score_uses_unrounded_holdout_error(self):
         data = pd.DataFrame({

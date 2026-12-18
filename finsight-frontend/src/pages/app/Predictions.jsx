@@ -106,21 +106,21 @@ export default function Predictions() {
         </StaggerItem>
         <StaggerItem>
           <MetricCard
-            label="Relative holdout score"
+            label="Forecast accuracy"
             value={
               fitScore === null ? (
-                "Not evaluated"
+                "Not enough data"
               ) : (
                 <AnimatedNumber
                   value={Number(fitScore)}
-                  formatter={(v) => `${v.toFixed(1)}%`}
+                  formatter={(v) => `${v.toFixed(0)}%`}
                 />
               )
             }
             detail={
               fitScore === null
-                ? "Insufficient holdout history"
-                : "Normalized rolling holdout MAE"
+                ? "Needs 3+ months of data"
+                : "Based on recent spending"
             }
             icon={BrainCircuit}
             tone="info"
@@ -203,12 +203,9 @@ export default function Predictions() {
           </span>
         </div>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--text-muted)]">
-          An anomaly is a month whose total spending is unusually different
-          from your other months. This checks monthly totals, not individual
-          purchases; a flag is a prompt to review, not proof of a problem.
-          {anomalyMinimumMonths
-            ? ` The detector needs at least ${anomalyMinimumMonths} months with spending to check for unusual patterns.`
-            : ""}
+          Checks your monthly spending totals to spot months that were unusually
+          high or low compared to your normal pattern.
+          {` Requires at least ${anomalyMinimumMonths || 3} months with recorded expenses.`}
         </p>
         {!latest && !loading ? (
           <p className="mt-3 rounded-xl bg-[var(--surface-raised)] px-3 py-2 text-sm text-[var(--text-secondary)]">
@@ -223,11 +220,20 @@ export default function Predictions() {
               {anomalies.map((anomaly) => (
                 <li
                   key={`${anomaly.date}-${anomaly.amount}`}
-                  className="flex items-center justify-between gap-4 py-2 text-sm"
+                  className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
                 >
-                  <span className="text-[var(--text-secondary)]">
-                    {formatMonthYear(anomaly.date)}
-                  </span>
+                  <div>
+                    <span className="font-medium text-[var(--text-primary)]">
+                      {formatMonthYear(anomaly.date)}
+                    </span>
+                    {anomaly.deviationPercent != null && (
+                      <p className="text-xs text-[var(--text-muted)]">
+                        {anomaly.deviationPercent > 0
+                          ? `${anomaly.deviationPercent}% higher than your typical ${formatCurrency(anomaly.typicalAmount || 0)}/month`
+                          : `${Math.abs(anomaly.deviationPercent)}% lower than your typical ${formatCurrency(anomaly.typicalAmount || 0)}/month`}
+                      </p>
+                    )}
+                  </div>
                   <span className="font-semibold text-[var(--text-primary)] numeric">
                     {formatCurrency(anomaly.amount)}
                   </span>
@@ -237,8 +243,7 @@ export default function Predictions() {
           </>
         ) : (
           <p className="mt-3 rounded-xl bg-[var(--surface-raised)] px-3 py-2 text-sm text-[var(--text-secondary)]">
-            No unusual months were flagged in this check. That does not
-            necessarily mean every month had typical spending.
+            No unusual spending months detected — your monthly totals are within your normal range.
           </p>
         )}
       </section>
@@ -286,9 +291,9 @@ export default function Predictions() {
                 {formatCurrency(selected.predictedAmount)}
               </p>
               <p className="mt-2 text-sm text-[var(--text-muted)]">
-                Relative holdout score: {selected.metadata?.fitScore == null
-                  ? "Not evaluated"
-                  : `${Number(selected.metadata.fitScore).toFixed(1)}%`}
+                Forecast accuracy: {selected.metadata?.fitScore == null
+                  ? "Not enough data"
+                  : `${Number(selected.metadata.fitScore).toFixed(0)}%`}
               </p>
               <button
                 type="button"

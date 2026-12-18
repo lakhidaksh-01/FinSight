@@ -30,7 +30,7 @@ import {
 } from "../utils/calculations";
 import { restoreLatestForecastRun } from "../utils/predictions";
 
-const DEFAULT_HISTORY_MONTHS = 6;
+const DEFAULT_HISTORY_MONTHS = 3;
 const HISTORY_CHOICES = [3, 6, 12];
 
 export function usePredictions(options = {}) {

@@ -1,4 +1,4 @@
-﻿import {
+import {
   BrainCircuit,
   Database,
   Activity,
@@ -37,38 +37,31 @@ function ModelInfo({
         <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-4">
             <Database size={17} className="text-[var(--accent)]" />
-            <p className="mt-4 text-xs text-[var(--text-muted)]">Monthly observations</p>
-            <p className="mt-1 font-semibold tracking-tight text-[var(--text-primary)]">{dataPoints !== null ? dataPoints : "Not available"}</p>
+            <p className="mt-4 text-xs text-[var(--text-muted)]">Monthly data used</p>
+            <p className="mt-1 font-semibold tracking-tight text-[var(--text-primary)]">{dataPoints !== null ? `${dataPoints} months` : "Not available"}</p>
           </div>
           <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-4">
             <Activity size={17} className="text-[var(--accent)]" />
-            <p className="mt-4 text-xs text-[var(--text-muted)]">Relative holdout score</p>
-            <p className="mt-1 font-semibold tracking-tight text-[var(--text-primary)]">{fitScore !== null ? `${Number(fitScore).toFixed(1)}%` : "Not evaluated"}</p>
+            <p className="mt-4 text-xs text-[var(--text-muted)]">Forecast accuracy</p>
+            <p className="mt-1 font-semibold tracking-tight text-[var(--text-primary)]">{fitScore !== null ? `${Number(fitScore).toFixed(0)}%` : "Not enough data"}</p>
           </div>
           <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-raised)] p-4">
             <ShieldCheck size={17} className="text-[var(--success)]" />
-            <p className="mt-4 text-xs text-[var(--text-muted)]">Holdout MAE</p>
+            <p className="mt-4 text-xs text-[var(--text-muted)]">Average difference</p>
             <p className="mt-1 font-semibold tracking-tight text-[var(--text-primary)]">
               {evaluation?.mae == null
-                ? "Not evaluated"
+                ? "Not enough data"
                 : formatCurrency(evaluation.mae)}
             </p>
           </div>
         </div>
 
         <p className="mt-7 text-xs leading-6 text-[var(--text-muted)]">
-          Predictions are generated from the financial information available
-          in your FinSight account. The relative holdout score uses
-          {fitScoreMethod
-            ? ` ${fitScoreMethod}. `
-            : " rolling holdout MAE normalized by mean holdout spending. "}
-          {evaluation?.method === "rolling_origin_one_step" &&
-          evaluation.samples > 0
-            ? `Rolling one-month-ahead holdout across ${evaluation.samples} month${evaluation.samples === 1 ? "" : "s"}; RMSE: ${evaluation.rmse == null ? "Not available" : formatCurrency(evaluation.rmse)}. `
-            : "No rolling holdout metrics are available for this saved forecast. "}
-          The score is not a probability that the forecast is correct.
-          Forecasts are estimates and should be
-          treated as informational rather than guaranteed outcomes.
+          Forecasts use Linear Regression on your monthly spending history, and unusual months are flagged using Isolation Forest on at least 3 months of expenses.{" "}
+          {evaluation?.mae != null && evaluation?.samples > 0
+            ? `When tested against your recent ${evaluation.samples} month${evaluation.samples === 1 ? "" : "s"}, estimates were within ${formatCurrency(evaluation.mae)} of actual spending on average. `
+            : ""}
+          These figures are estimates to help you plan, not guaranteed outcomes.
         </p>
       </div>
     </div>

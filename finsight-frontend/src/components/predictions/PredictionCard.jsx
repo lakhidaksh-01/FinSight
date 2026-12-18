@@ -1,4 +1,4 @@
-﻿import {
+import {
   BrainCircuit,
   TrendingUp,
   TrendingDown,
@@ -79,7 +79,7 @@ function PredictionCard({ prediction, title = "Financial Prediction" }) {
         {fitScore !== null && fitScore !== undefined && (
           <div className="mt-6">
             <div className="mb-2 flex items-center justify-between text-xs">
-              <span className="font-medium text-[var(--text-muted)]">Relative holdout score</span>
+              <span className="font-medium text-[var(--text-muted)]">Forecast accuracy</span>
               <span className="font-semibold text-[var(--text-primary)]">{Number(fitScore).toFixed(1)}%</span>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-[var(--border-subtle)]">

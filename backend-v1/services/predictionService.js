@@ -118,7 +118,7 @@ const isValidPythonResult = (result, horizon) => {
     result.models?.anomaly === "scikit-learn IsolationForest" &&
     anomalies?.method === "isolation_forest" &&
     anomalies?.granularity === "positive_monthly_expense_totals" &&
-    anomalies.minimumActiveMonths === 5 &&
+    anomalies.minimumActiveMonths === 3 &&
     Number.isInteger(anomalies.count) &&
     Array.isArray(anomalies.records) &&
     anomalies.count === anomalies.records.length &&
@@ -290,12 +290,12 @@ export const createPrediction = async (
 export const generatePredictions = async (
   userId,
   {
-    historyMonths = 6,
+    historyMonths = 3,
     horizon = 3,
     timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone,
   } = {}
 ) => {
-  const normalizedHistoryMonths = Math.max(3, Math.min(12, Number(historyMonths) || 6));
+  const normalizedHistoryMonths = Math.max(3, Math.min(12, Number(historyMonths) || 3));
   const normalizedHorizon = Math.max(1, Math.min(12, Number(horizon) || 3));
   const now = new Date();
   const current = getDatePartsInTimeZone(now, timeZone);

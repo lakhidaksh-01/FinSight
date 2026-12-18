@@ -16,6 +16,7 @@ def create_time_features(df):
     result["day"] = result["date"].dt.day
     result["dayOfWeek"] = result["date"].dt.dayofweek
     result["dayOfYear"] = result["date"].dt.dayofyear
+    result["monthIndex"] = range(len(result))
 
     return result
 

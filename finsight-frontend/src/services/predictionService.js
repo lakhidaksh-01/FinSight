@@ -36,7 +36,7 @@ const fromApiRecord = (record) => {
 };
 
 export const predictionService = {
-  async generateForecast({ historyMonths = 6, horizon = 3 } = {}) {
+  async generateForecast({ historyMonths = 3, horizon = 3 } = {}) {
     const response = await api.post(RESOURCE, {
       historyMonths,
       horizon,
